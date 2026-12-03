@@ -1,19 +1,60 @@
-import { departments, people, seed, weeks, stages } from './data.js';
+import { areas, people, seed, weeks } from './data.js?v=2';
+import { workflows } from './process-data.js?v=2';
 
-export const storageKey = 'drs-demo-v1';
+export const storageKey = 'drs-demo-v2';
+const legacyKey = 'drs-demo-v1';
 export const person = (id) => people.find((item) => item.id === id);
 export const project = (state, id) => state.projects.find((item) => item.id === id);
+export const areaOf = (id) => areas.find((item) => item.id === id || item.name === id);
+export const areaForPerson = (id) => areaOf(person(id)?.area);
+export const membersOf = (area) => people.filter((item) => item.area === area);
 export const isConfirmed = (state, booking) => project(state, booking.project)?.contract === 'confirmed';
 export const nextId = () => globalThis.crypto.randomUUID();
 
+export function userRoles(state, id) {
+  const available = ['employee'];
+  if (state.projects.some((item) => item.owner === id) || state.organization.committee.includes(id)) available.push('project');
+  if (Object.values(state.organization.areas).some((item) => item.lead === id || item.deputy === id)) available.push('specialist');
+  if (id === 'robin') available.push('executive');
+  return available;
+}
+
+function readStored(key) {
+  return JSON.parse(localStorage.getItem(key));
+}
+
+function migrate(previous) {
+  const fresh = structuredClone(seed);
+  if (!previous || !['projects', 'bookings', 'tasks', 'decisions', 'history'].every((field) => Array.isArray(previous[field]))) return fresh;
+  for (const field of ['projects', 'bookings', 'tasks', 'decisions']) {
+    const byId = new Map(fresh[field].map((item) => [item.id, item]));
+    for (const item of previous[field]) {
+      const current = byId.get(item.id);
+      if (field === 'projects') byId.set(item.id, { type: 'external', workflow: 'machine', ...current, ...item });
+      else if (field === 'tasks') {
+        const renamed = { Konstruktion: 'Ingenieurkonstruktion', Montage: 'Mechanische Fertigung', Beschaffung: 'Allgemeine Verwaltung', Inbetriebnahme: 'Schaltschrankbau', Projektleitung: 'Ingenieurkonstruktion' };
+        byId.set(item.id, { ...current, ...item, department: renamed[item.department] ?? item.department });
+      } else byId.set(item.id, { ...current, ...item });
+    }
+    fresh[field] = [...byId.values()];
+  }
+  fresh.history = previous.history;
+  fresh.actor = person(previous.actor) ? previous.actor : fresh.actor;
+  fresh.role = userRoles(fresh, fresh.actor).includes(previous.role) ? previous.role : 'employee';
+  return fresh;
+}
+
 export function loadState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && Array.isArray(saved.projects) && Array.isArray(saved.bookings) && Array.isArray(saved.tasks) && Array.isArray(saved.decisions) && Array.isArray(saved.history) && person(saved.actor)?.role === saved.role) return saved;
+    const saved = readStored(storageKey);
+    if (saved?.organization && Array.isArray(saved.projects) && Array.isArray(saved.bookings) && Array.isArray(saved.tasks) && Array.isArray(saved.decisions) && Array.isArray(saved.history) && person(saved.actor)) {
+      if (!userRoles(saved, saved.actor).includes(saved.role)) saved.role = 'employee';
+      return saved;
+    }
+    return migrate(readStored(legacyKey));
   } catch {
-    // A blocked or invalid store can still run the demo in memory.
+    return structuredClone(seed);
   }
-  return structuredClone(seed);
 }
 
 export function records(state, week, personIds) {
@@ -36,7 +77,7 @@ export function problem(state, week, ids, includeTentative = true) {
   return predicted ? { type: 'forecast', ...predicted } : null;
 }
 
-export const operations = people.filter((item) => departments.includes(item.department)).map((item) => item.id);
+export const operations = people.map((item) => item.id);
 export const confirmedIssues = (state) => weeks.flatMap((week) => operations.filter((id) => problem(state, week.index, [id], false)).map((id) => ({ id, week: week.index })));
 
 export function bookingOptions(state, booking) {
@@ -54,15 +95,76 @@ export function moveBooking(state, booking, week) {
   if (onsite) onsite.start = onsite.end = week;
 }
 
+export const taskResponsibility = (task) => task.responsibility ?? (task.id === 't7' ? 'technical' : 'execution');
+export const responsibilityLabels = { project: 'Projektverantwortung', technical: 'Fachverantwortung', execution: 'Ausführung' };
+export const ownsProject = (state, p) => Boolean(p && state.role === 'project' && state.actor === p.owner);
+export const inCommittee = (state) => state.role === 'project' && state.organization.committee.includes(state.actor);
+export const hasAreaMandate = (state, areaId) => {
+  const assignment = state.organization.areas[areaId];
+  return Boolean(assignment && state.role === 'specialist' && [assignment.lead, assignment.deputy].includes(state.actor));
+};
+
+export function taskCandidates(state, task) {
+  const kind = taskResponsibility(task);
+  if (kind === 'project') return [person(project(state, task.project).owner)];
+  return people.filter((member) => member.department === task.department);
+}
+
+export function canClaimTask(state, task) {
+  if (!task || task.owner || task.status !== 'Offen') return false;
+  const kind = taskResponsibility(task);
+  if (kind === 'project') return ownsProject(state, project(state, task.project));
+  if (kind === 'technical') return hasAreaMandate(state, areaOf(task.department)?.id);
+  return state.role === 'employee' && person(state.actor).department === task.department;
+}
+
+export function taskAuthority(state, task) {
+  const kind = taskResponsibility(task);
+  if (kind === 'project') return person(project(state, task.project).owner).name;
+  if (kind === 'technical') {
+    const assignment = state.organization.areas[areaOf(task.department)?.id];
+    return person(assignment?.lead)?.name ?? 'Zuständige Fachverantwortung';
+  }
+  return person(task.owner)?.name ?? 'Übernehmende Person im Fachbereich';
+}
+
 export function decisionMandate(state, decision) {
   const p = project(state, decision.project);
-  if (decision.kind === 'customer' || (decision.kind === 'budget' && decision.amount > p.limit)) return { level: 'red', label: 'Rot', role: 'Geschäftsführung', allowed: state.role === 'executive' };
+  if (decision.kind === 'customer' || (decision.kind === 'budget' && decision.amount > p.limit)) return { level: 'red', label: 'Rot', role: 'Geschäftsführung', owner: person('robin').name, allowed: state.role === 'executive' };
   if (decision.kind === 'technical') {
     const task = state.tasks.find((item) => item.id === decision.task);
-    return { level: 'yellow', label: 'Gelb', role: 'Fachverantwortung', allowed: state.role === 'specialist' && person(state.actor).department === task.department };
+    const area = areaOf(task.department);
+    const assignment = state.organization.areas[area?.id];
+    const reviewers = [assignment?.lead, assignment?.deputy].filter((id) => id && id !== p.owner && id !== task.owner);
+    return { level: 'yellow', label: 'Gelb', role: 'Fachverantwortung', owner: reviewers.map((id) => person(id).name).join(' / ') || 'Unabhängige Vertretung festlegen',
+      allowed: state.role === 'specialist' && reviewers.includes(state.actor) };
   }
-  return { level: 'green', label: 'Grün', role: 'Projektverantwortung', allowed: state.role === 'project' && p.owner === state.actor };
+  return { level: 'green', label: 'Grün', role: 'Projektverantwortung', owner: person(p.owner).name, allowed: ownsProject(state, p) };
 }
+
+export const percent = ({ hours, capacity }) => capacity ? Math.round(hours / capacity * 100) : 0;
+
+export function loadSignal(load) {
+  if (load.hours > load.capacity) return { light: 'red', title: 'Überlast' };
+  if (load.hours * 100 > load.capacity * 90) return { light: 'yellow', title: 'Wenig Puffer' };
+  if (load.hours * 100 < load.capacity * 65) return { light: 'yellow', title: 'Unter Ziel' };
+  return { light: 'green', title: 'Im Zielbereich' };
+}
+
+export function partnerCandidate(state, week) {
+  if (state.bookings.some((item) => item.id === 'partner-extra-' + week)) return null;
+  const p = project(state, 'field');
+  if (!p || week < 2 || weeks[week].from > p.due) return null;
+  const cabinet = membersOf('cabinet');
+  const load = occupancy(state, week, cabinet.map((item) => item.id), true);
+  if (load.hours * 100 >= load.capacity * 65) return null;
+  const best = cabinet.filter((item) => item.skills.toLowerCase().includes('inbetriebnahme')).map((item) => ({ item, ...occupancy(state, week, [item.id], true) }))
+    .filter((entry) => entry.capacity - entry.hours >= 16)
+    .sort((a, b) => a.hours - b.hours || Number(b.item.id === 'lina') - Number(a.item.id === 'lina'))[0];
+  return best ? { p, person: best.item, hours: 16, load } : null;
+}
+
+export const stepsFor = (p) => workflows[p.workflow]?.steps ?? workflows.machine.steps;
 
 export function addHistory(state, { project: projectId = '', title, reason, authority }) {
   state.history.unshift({ project: projectId, title, reason, authority, actor: state.actor, timestamp: new Date().toISOString() });
@@ -71,7 +173,7 @@ export function addHistory(state, { project: projectId = '', title, reason, auth
 export function makeProject(owner, request) {
   return {
     id: nextId(), owner, name: request.name, client: request.client, goal: request.goal, brief: '',
-    planned: 0, actual: 0, limit: 0, due: request.due, stage: 0, contract: 'inquiry',
+    planned: 0, actual: 0, limit: 0, due: request.due, stage: 0, contract: 'inquiry', type: 'external', workflow: 'machine',
     risk: 'Anforderungen und Machbarkeit mit dem Kunden klären.', phases: [{ stage: 0, start: 0, end: 0 }],
     events: ['Kundenanfrage erfasst'], fromSample: request.fromSample,
   };
@@ -97,5 +199,5 @@ export function confirmDraft(state, p, brief, packages) {
 
 export function moveStage(p) {
   p.stage += 1;
-  p.events.push(stages[p.stage] + ' begonnen');
+  p.events.push(stepsFor(p)[p.stage].title + ' begonnen');
 }

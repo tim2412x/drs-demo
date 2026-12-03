@@ -1,24 +1,28 @@
-import { departments, people, stages, statuses, weeks } from './data.js';
-import { confirmedIssues, decisionMandate, isConfirmed, occupancy, operations, person, problem, project } from './model.js';
-import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, stageName, taskStatus, textButton } from './ui.js';
+import { areas, statuses, weeks } from './data.js?v=2';
+import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=2';
+import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=2';
+import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=2';
 
 const nav = [
-  ['kalender', 'Projektkalender', 'calendar'],
   ['dashboard', 'Dashboard', 'dashboard'],
+  ['kalender', 'Projektkalender', 'calendar'],
   ['projekte', 'Projekte', 'folder'],
   ['whiteboard', 'Whiteboard', 'board'],
+  ['organisation', 'Organisation', 'people'],
   ['entscheidungen', 'Entscheidungen', 'decision'],
+  ['prozesse', 'Prozesse & KI', 'sparkle'],
+  ['fuehrung', 'Führung im Alltag', 'info'],
 ];
 
 export function layout(state, route, body) {
   const who = person(state.actor);
   const page = nav.find(([key]) => key === route)?.[1] || 'Projekte';
   return `<div class="shell"><aside class="sidebar">
-    <a class="brand" href="#kalender" aria-label="DRS Projektkalender"><img src="./favicon.svg" alt=""><div><strong>DRS</strong><span>Dynamic Responsibility System</span></div></a>
+    <a class="brand" href="#dashboard" aria-label="Thomas Automation · Dashboard"><img src="./favicon.svg" alt=""><div><strong>Thomas Automation</strong><span>Dynamic Responsibility System</span></div></a>
     <nav class="nav" aria-label="Hauptnavigation">${nav.map(([key, label, glyph]) => `<a href="#${key}" aria-label="${label}" ${page === label ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>
-    <div class="side-bottom"><div class="side-note"><strong>Demo · Sondermaschinenbau</strong>Alle Projekte und Personen sind fiktiv.</div>
+    <div class="side-bottom"><div class="side-note"><strong>Demo-Arbeitsbereich</strong>Personen und Projektbeispiele sind fiktiv.</div>
     <button data-action="reset" aria-label="Demo zurücksetzen">${icon('reset')}<span>Demo zurücksetzen</span></button></div>
-  </aside><div class="workspace"><header class="topbar"><div class="breadcrumb"><span class="root-crumb">Arbeitsbereich</span>${icon('chevron', 13)}<strong>${page}</strong></div>
+  </aside><div class="workspace"><header class="topbar"><div class="breadcrumb"><span class="root-crumb">Thomas Automation</span>${icon('chevron', 13)}<strong>${page}</strong></div>
   <button type="button" class="identity" data-action="role" aria-label="Rolle wechseln, aktuell ${roleLabel(state.role)}">${avatar(who.id)}<span><strong>${who.name}</strong><small>${roleLabel(state.role)}</small></span>${icon('down', 14)}</button>
   </header><main id="content">${body}</main></div></div>`;
 }
@@ -42,6 +46,7 @@ function axis() {
 function phaseRow(p, showTentative) {
   const short = ['Anfrage', 'Lastenheft', 'Angebot', 'Auftrag', 'Konstr.', 'Beschaff.', 'Bau/Prüf.', 'Inbetriebn.'];
   const laneEnds = [];
+  const steps = stepsFor(p);
   const visible = p.phases.filter((entry) => showTentative || p.contract === 'confirmed' || entry.stage <= 2)
     .sort((a, b) => a.start - b.start || a.stage - b.stage)
     .map((entry) => {
@@ -51,24 +56,25 @@ function phaseRow(p, showTentative) {
       return { ...entry, lane: lane + 1 };
     });
   const rows = Math.max(1, laneEnds.length);
-  return `<div class="timeline-row project-row" style="grid-template-rows:repeat(${rows}, minmax(30px, 1fr))"><div class="label">${projectLink(p)}<small>${esc(p.client)}</small></div>
+  return `<div class="timeline-row project-row ${projectAccent(p)}" style="grid-template-rows:repeat(${rows}, minmax(30px, 1fr))"><div class="label">${projectLink(p)}<small>${esc(p.client)}</small></div>
     ${weeks.map((week) => `<div class="cell track-bg" style="grid-column:${week.index + 2}" aria-hidden="true"></div>`).join('')}
     ${visible.map((entry) => {
       const tentative = p.contract !== 'confirmed' && entry.stage >= 4;
-      return `<button class="phase stage-${entry.stage}${tentative ? ' tentative' : ''}" style="grid-column:${entry.start + 2}/${entry.end + 3};grid-row:${entry.lane}" data-action="go-project" ${actionAttrs(p.id)} title="${esc(p.name)} · ${stageName(entry.stage)}${tentative ? ' · vorläufig' : ''}">${entry.start === entry.end ? short[entry.stage] : stageName(entry.stage)}</button>`;
+      return `<button class="phase stage-${entry.stage}${tentative ? ' tentative' : ''}" style="grid-column:${entry.start + 2}/${entry.end + 3};grid-row:${entry.lane}" data-action="go-project" ${actionAttrs(p.id)} title="${esc(p.name)} · ${steps[entry.stage].title}${tentative ? ' · vorläufig' : ''}">${p.workflow === 'machine' && entry.start === entry.end ? short[entry.stage] : steps[entry.stage].title}</button>`;
     }).join('')}</div>`;
 }
 
-function capacityRow(state, { label, ids, key, expanded, showTentative, individual = false }) {
-  const rowLabel = individual ? `<span class="indent">${label}</span>` : textButton(icon(expanded ? 'down' : 'chevron', 13) + ' ' + label, 'expand', `data-id="${esc(key)}" aria-expanded="${expanded}"`);
-  return `<div class="timeline-row capacity-row"><div class="label">${rowLabel}</div>${weeks.map((week) => {
+function capacityRow(state, { label, ids, key, expanded, showTentative, individual = false, area }) {
+  const rowLabel = individual ? textButton(label, 'profile', `data-id="${key}"`) : textButton(icon(expanded ? 'down' : 'chevron', 13) + ' ' + label, 'expand', `data-id="${esc(key)}" aria-expanded="${expanded}"`);
+  return `<div class="timeline-row capacity-row ${area.color}"><div class="label">${rowLabel}</div>${weeks.map((week) => {
     const load = occupancy(state, week.index, ids, showTentative);
     const issue = problem(state, week.index, ids, showTentative);
+    const signal = loadSignal(load);
     const color = issue?.type || (load.hours / load.capacity >= .65 ? 'busy' : load.hours === 0 ? 'empty' : '');
     const issueLabel = issue?.type === 'conflict' ? 'Engpass' : issue?.type === 'forecast' ? 'möglicher Engpass' : '';
-    const description = `${label}, ${kw(week.index)}, ${load.hours} von ${load.capacity} Stunden${issueLabel ? ', ' + issueLabel : ''}`;
+    const description = `${label}, ${kw(week.index)}, ${load.hours} von ${load.capacity} Stunden${issueLabel ? ', ' + issueLabel : ''}, ${signal.title}`;
     return `<button type="button" class="capacity-cell ${color}${individual ? ' person-row-cell' : ''}" data-action="cell" data-id="${esc(key)}" data-week="${week.index}" aria-label="${description}" title="${description}">
-      <span>${issueLabel ? icon('warn', 12) + ' ' : ''}${load.hours}/${load.capacity}</span><span class="load-track" aria-hidden="true"><span style="width:${Math.min(100, 100 * load.hours / load.capacity)}%"></span></span></button>`;
+      <span>${issueLabel ? icon('warn', 12) + ' ' : ''}${load.hours}/${load.capacity}</span>${individual ? `<span class="load-track" aria-hidden="true"><span style="width:${Math.min(100, 100 * load.hours / load.capacity)}%"></span></span>` : light(signal)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -88,23 +94,26 @@ export function calendar(state, prefs) {
   const demoText = moved ? 'Sven Adler ist in KW 08 mit 48 von 40 Stunden belegt. Der Kundeneinsatz Vega kann in KW 09 zurückkehren.'
     : done ? 'Der Einsatz liegt wieder in KW 09. Der Verlauf zeigt, wer die Umplanung begründet und bestätigt hat.'
       : 'Ziehe den Vega-Einsatz probeweise vor, um einen Ressourcenkonflikt zwischen zwei Aufträgen zu erzeugen.';
-  const capacityHeading = `<div class="capacity-heading"><h2>Kapazitäten</h2><span>Verplant / verfügbar in Stunden</span></div>`;
-  return hero('Projektkalender', 'Projektphasen und verfügbare Kapazität über zwölf Kalenderwochen.', state.role === 'project' ? newRequest() : '') +
+  const heading = (label, note = '') => `<div class="capacity-heading"><h2>${label}</h2><span>${note}</span></div>`;
+  const visible = (type) => state.projects.filter((p) => p.type === type).map((p) => phaseRow(p, showTentative)).join('');
+  const phaseRows = (prefs.calendarType !== 'internal' ? heading('Externe Projekte') + visible('external') : '') +
+    (prefs.calendarType !== 'external' ? heading('Interne Projekte') + visible('internal') : '');
+  return hero('Projektkalender', 'Projektphasen und verfügbare Kapazität über zwölf Kalenderwochen.', button('Auslastungsdashboard', 'go-dashboard') + (state.role === 'project' ? newRequest() : '')) +
     `<div class="kpis">
-      ${kpi('Bestätigte Aufträge', state.projects.filter((p) => p.contract === 'confirmed').length, 'folder', 'green', 'go-projects')}
+      ${kpi('Bestätigte Aufträge', state.projects.filter((p) => p.type === 'external' && p.contract === 'confirmed').length, 'folder', 'green', 'go-projects')}
       ${kpi('Bestätigte Engpässe', issues.length, 'activity', issues.length ? 'red' : '', issues.length ? 'cell' : '', issues.length ? `data-id="${issues[0].id}" data-week="${issues[0].week}"` : '')}
       ${kpi('Wochen mit Angebotsrisiko', showTentative ? forecasts.length : 'Ausgeblendet', 'warn', forecasts.length ? 'yellow' : '', firstForecast ? 'cell' : '', firstForecast ? `data-id="${forecastPerson}" data-week="${firstForecast.index}"` : '')}
     </div>
     ${panel('Projektphasen', `<div class="timeline-scroll" tabindex="0" role="region" aria-label="Projekt- und Kapazitätskalender"><div class="timeline">
-    ${axis()}${state.projects.map((p) => phaseRow(p, showTentative)).join('')}
-    ${capacityHeading}
-    ${departments.map((dept) => {
-      const ids = people.filter((member) => member.department === dept).map((member) => member.id);
-      const expanded = prefs.expanded.has(dept);
-      return capacityRow(state, { label: dept, ids, key: dept, expanded, showTentative }) +
-        (expanded ? ids.map((id) => capacityRow(state, { label: person(id).name, ids: [id], key: id, showTentative, individual: true })).join('') : '');
+    ${axis()}${phaseRows}
+    ${heading('Kapazitäten', 'Verplant / verfügbar in Stunden')}
+    ${areas.map((area) => {
+      const ids = membersOf(area.id).map((member) => member.id);
+      const expanded = prefs.expanded.has(area.id);
+      return capacityRow(state, { label: area.short, ids, key: area.id, expanded, showTentative, area }) +
+        (expanded ? ids.map((id) => capacityRow(state, { label: person(id).name, ids: [id], key: id, showTentative, individual: true, area })).join('') : '');
     }).join('')}
-    </div></div><div class="legend"><span><i class="key"></i> Bestätigt</span><span><i class="key dashed"></i> Vorläufig</span><span><i class="key amber"></i> Angebotsrisiko</span><span><i class="key rose"></i> Engpass, auch auf Personenebene</span><span>Fachbereich aufklappen, um einzelne Personen zu sehen</span></div>`, `<div class="calendar-controls"><label class="switch"><input type="checkbox" data-field="tentative" ${showTentative ? 'checked' : ''}> Vorläufige Planung</label></div>`, 'calendar-block')}
+    </div></div><div class="legend"><span><i class="key"></i> Bestätigt</span><span><i class="key dashed"></i> Vorläufig</span><span><i class="key amber"></i> Angebotsrisiko</span><span><i class="key rose"></i> Engpass, auch auf Personenebene</span><span>Fachbereich aufklappen, um einzelne Personen zu sehen</span></div>${businessLegend()}`, `<div class="calendar-controls"><label class="field">Projektart<select data-field="calendarType">${option("", "Alle Projekte", prefs.calendarType)}${option("external", "Externe Projekte", prefs.calendarType)}${option("internal", "Interne Projekte", prefs.calendarType)}</select></label><label class="switch"><input type="checkbox" data-field="tentative" ${showTentative ? 'checked' : ''}> Vorläufige Planung</label></div>`, 'calendar-block')}
     <section class="demo-strip">${icon('info', 21)}<div><h3>Vorführfall · Inbetriebnahme</h3><p>${demoText}</p></div><div class="actions">${state.role === 'project' || moved ? sample : button('Rolle wechseln', 'role')}</div></section>`;
 }
 
@@ -112,7 +121,7 @@ function decisionList(state, items) {
   if (!items.length) return empty('Keine Entscheidungen in dieser Ansicht.');
   return `<div class="list">${items.map((item) => {
     const rule = decisionMandate(state, item);
-    return `<article class="list-item"><div><strong>${esc(item.title)}</strong><small>${esc(project(state, item.project).name)} · ${rule.role}</small></div><div class="actions">${badge(item.status === 'open' ? rule.label : item.status === 'approved' ? 'Bestätigt' : 'Abgelehnt', item.status === 'open' ? rule.level : '')}${button('Öffnen', 'decision', actionAttrs(item.id))}</div></article>`;
+    return `<article class="list-item"><div><strong>${esc(item.title)}</strong><small>${esc(project(state, item.project).name)} · ${rule.role} · ${esc(rule.owner)}</small></div><div class="actions">${badge(item.status === 'open' ? rule.label : item.status === 'approved' ? 'Bestätigt' : 'Abgelehnt', item.status === 'open' ? rule.level : '')}${button('Öffnen', 'decision', actionAttrs(item.id))}</div></article>`;
   }).join('')}</div>`;
 }
 
@@ -122,33 +131,32 @@ export function historyList(state, entries) {
 
 function taskList(state, items) {
   if (!items.length) return empty('Keine Aufgaben in dieser Ansicht.');
-  return `<div class="list">${items.map((task) => `<article class="list-item"><div>${textButton(esc(task.title), 'task', actionAttrs(task.id))}<small>${esc(project(state, task.project).name)} · ${person(task.owner)?.name || 'Offen'} · ${date(task.due)}</small></div>${taskStatus(task)}</article>`).join('')}</div>`;
+  return `<div class="list">${items.map((task) => `<article class="list-item"><div>${textButton(esc(task.title), 'task', actionAttrs(task.id))}<small>${esc(project(state, task.project).name)} · ${responsibilityLabels[taskResponsibility(task)]} · ${person(task.owner)?.name || 'Offen'} · ${date(task.due)}</small></div>${taskStatus(task)}</article>`).join('')}</div>`;
 }
 
-export function dashboard(state) {
+export function dashboard(state, prefs) {
   const active = state.decisions.filter((item) => item.status === 'open');
-  const tasks = state.tasks.filter((item) => item.status !== 'Abgeschlossen' && (state.role !== 'specialist' || item.department === person(state.actor).department));
-  const links = [
-    { week: 5, id: 'Montage', title: 'Spitzenwoche · KW 07', note: 'Montage Orion und Vega mit möglicher Zusatzlast aus Mira.' },
-    { week: 1, id: 'Konstruktion', title: 'Parallelprojekte · KW 03', note: 'Vega und Atlas laufen gleichzeitig. Nina Keller hat Kapazität.' },
-    { week: 11, id: 'Inbetriebnahme', title: 'Schwache Woche · KW 13', note: 'In der letzten Woche sind keine Einsätze eingeplant.' },
-  ];
-  return hero('Dashboard', `Aufgaben und Entscheidungen für die Perspektive ${roleLabel(state.role)}.`, state.role === 'project' ? newRequest() : '') +
-    `<div class="kpis">${kpi('Offene Aufgaben', tasks.length, 'board', '', 'go-board')}${kpi('Offene Entscheidungen', active.length + confirmedIssues(state).length, 'decision', 'yellow', 'go-decisions')}${kpi('Planungshorizont', '12 Wochen', 'calendar', 'green', 'go-calendar')}</div>
-    <div class="cols"><div class="stack">${panel('Aufgaben im Blick', taskList(state, tasks), button('Whiteboard', 'go-board'))}
+  const tasks = state.tasks.filter((item) => item.status !== 'Abgeschlossen' && (item.owner === state.actor || canClaimTask(state, item)));
+  return hero('Dashboard', 'Auslastung, Aufgaben und Entscheidungen im Überblick.', button('Projektkalender öffnen', 'go-calendar')) +
+    `<div class="kpis">${kpi('Deine offenen Aufgaben', tasks.length, 'board', '', 'go-board')}${kpi('Offene Entscheidungen', active.length + confirmedIssues(state).length, 'decision', 'yellow', 'go-decisions')}${kpi('Interne Projekte', state.projects.filter((p) => p.type === 'internal').length, 'folder', 'green', 'go-projects')}</div>
+    ${capacityDashboard(state, prefs)}
+    <div class="cols dashboard-work"><div class="stack">${guidePanel(state)}${panel('Deine Aufgaben', taskList(state, tasks), button('Whiteboard', 'go-board'))}
     ${panel('Entscheidungen', decisionList(state, active), button('Alle Entscheidungen', 'go-decisions'))}</div>
-    ${panel('Kalender im Fokus', `<div class="list">${links.map((link) => `<article class="list-item"><div>${textButton(link.title, 'cell', `data-week="${link.week}" data-id="${link.id}"`)}<p>${link.note}</p></div>${icon('calendar')}</article>`).join('')}</div>`)}</div>`;
+    <div class="stack">${aiPanel()}</div></div>`;
 }
 
 export function projectsView(state) {
-  return hero('Projekte', 'Von der Kundenanfrage bis zur Inbetriebnahme.', state.role === 'project' ? newRequest() : '') +
-    `<div class="cards">${state.projects.map((p) => `<a class="project-card" href="#projekt/${p.id}">
-    ${badgeContract(p)}<h2>${esc(p.name)}</h2><small>${esc(p.client)}</small><p class="muted">${esc(p.goal)}</p>
-    <div class="meta"><span class="meta">${avatar(p.owner)}<small>${person(p.owner).name}</small></span><small>${stageName(p.stage)} · ${date(p.due)}</small></div></a>`).join('')}</div>`;
+  const groups = [['external', 'Externe Kundenprojekte'], ['internal', 'Interne Projekte']];
+  return hero('Projekte', 'Kundenaufträge und interne Vorhaben haben jeweils eine benannte Projektverantwortung.',
+    state.role === 'project' ? newRequest() + button('Internes Projekt anlegen', 'new-internal') : '') + businessLegend() +
+    groups.map(([type, heading]) => `<section class="project-group"><h2>${heading}</h2><div class="cards">${state.projects.filter((p) => p.type === type).map((p) => `<a class="project-card ${projectAccent(p)}" href="#projekt/${p.id}">
+    <div class="tags">${projectBadge(p)}${p.type === 'internal' ? badge('Interner Auftrag', 'green') : badgeContract(p)}</div><h3>${esc(p.name)}</h3><small>${esc(p.client)}</small><p class="muted">${esc(p.goal)}</p>
+    <div class="meta"><span class="meta">${avatar(p.owner)}<small>Projektverantwortung · ${person(p.owner).name}</small></span><small>${stepsFor(p)[p.stage].title} · ${date(p.due)}</small></div></a>`).join('')}</div></section>`).join('');
 }
 
 export function projectView(state, p) {
-  const manage = state.role === 'project' && state.actor === p.owner;
+  const manage = ownsProject(state, p);
+  const steps = stepsFor(p);
   const booked = state.bookings.filter((item) => item.project === p.id);
   const tasks = state.tasks.filter((task) => task.project === p.id);
   const team = [...new Set([p.owner, ...booked.map((item) => item.person), ...tasks.map((item) => item.owner).filter(Boolean)])];
@@ -156,32 +164,36 @@ export function projectView(state, p) {
     : p.contract === 'draft' ? button('Angebot vorbereiten', 'offer', actionAttrs(p.id), 'primary')
       : p.contract === 'sent' ? button('Angebotsannahme erfassen', 'accept', actionAttrs(p.id), 'primary')
         : p.stage < 7 ? button('Nächste Phase starten', 'stage', actionAttrs(p.id), 'primary') : '';
-  const milestones = p.phases.map((entry) => `<div class="list-item"><span>${stageName(entry.stage)}</span>${textButton(kw(entry.start) + (entry.end !== entry.start ? '–' + kw(entry.end) : ''), 'go-calendar')}</div>`).join('');
-  return hero(esc(p.name), esc(p.client) + ' · ' + stageName(p.stage), button('Alle Projekte', 'go-projects')) +
-    `<ol class="panel process" aria-label="Projektphasen">${stages.map((label, index) => `<li class="${index < p.stage ? 'done' : index === p.stage ? 'current' : ''}" ${index === p.stage ? 'aria-current="step"' : ''}>${label}</li>`).join('')}</ol>
-    <div class="panel project-actions"><div class="meta">${badgeContract(p)}<span class="muted">Verantwortlich · ${person(p.owner).name}</span></div>${manage ? steering : ''}</div>
+  const milestones = p.phases.map((entry) => `<div class="list-item"><span>${steps[entry.stage].title}</span>${textButton(kw(entry.start) + (entry.end !== entry.start ? '–' + kw(entry.end) : ''), 'go-calendar')}</div>`).join('');
+  return hero(esc(p.name), esc(p.client) + ' · ' + steps[p.stage].title, button('Alle Projekte', 'go-projects')) +
+    `<ol class="panel process" aria-label="Projektphasen">${steps.map((step, index) => `<li class="${index < p.stage ? 'done' : index === p.stage ? 'current' : ''}" ${index === p.stage ? 'aria-current="step"' : ''}><button type="button" class="step-button" data-action="process-step" data-id="${p.workflow}" data-step="${index}" data-project="${p.id}">${step.title} ${icon("sparkle", 12)}</button></li>`).join('')}</ol>
+    <div class="panel project-actions"><div class="meta">${projectBadge(p)}${p.type === "external" ? badgeContract(p) : ""}<span class="muted">Projektverantwortung · ${textButton(person(p.owner).name, "profile", actionAttrs(p.owner))}</span></div>${manage ? steering : ''}</div>
     <div class="cols"><div class="stack">
-    ${panel('Projektauftrag', `<div class="panel-body"><p>${esc(p.goal)}</p></div><div class="panel-body">${details([['Kundentermin', date(p.due)], ['Planbudget', money(p.planned)], ['Istbudget', money(p.actual)], ['Freigaberahmen für Mehrkosten', money(p.limit)]])}</div><div class="panel-body"><h3>Risiko</h3><p>${esc(p.risk)}</p></div>`)}
-    ${panel('Lastenheft', `<div class="panel-body"><p class="preserve">${esc(p.brief || 'Das Lastenheft steht noch aus.')}</p></div>`, manage && p.contract !== 'inquiry' ? button('Bearbeiten', 'brief', actionAttrs(p.id)) : '')}
-    ${panel('Aufgaben', taskList(state, tasks), button('Im Whiteboard', 'project-board', actionAttrs(p.id)))}
+    ${panel('Projektauftrag', `<div class="panel-body"><p>${esc(p.goal)}</p></div><div class="panel-body">${details([[p.type === 'internal' ? 'Abschlusstermin' : 'Kundentermin', date(p.due)], ['Planbudget', money(p.planned)], ['Istbudget', money(p.actual)], ['Freigaberahmen für Mehrkosten', money(p.limit)]])}</div><div class="panel-body"><h3>Risiko</h3><p>${esc(p.risk)}</p></div>`)}
+    ${panel(p.workflow === 'machine' ? 'Lastenheft' : 'Auftragsgrundlage', `<div class="panel-body"><p class="preserve">${esc(p.brief || 'Das Lastenheft steht noch aus.')}</p></div>`, manage && p.contract !== 'inquiry' ? button('Bearbeiten', 'brief', actionAttrs(p.id)) : '')}
+    ${panel('Aufgaben', taskList(state, tasks), `<div class="actions">${button('Im Whiteboard', 'project-board', actionAttrs(p.id))}${manage ? button('Aufgabe anlegen', 'new-task', actionAttrs(p.id)) : ''}</div>`)}
     ${panel('Entscheidungen', decisionList(state, state.decisions.filter((item) => item.project === p.id)))}
     </div><div class="stack">
-    ${panel('Team', `<div class="list">${team.map((id) => `<div class="list-item"><div class="meta">${avatar(id)}<div><strong>${person(id).name}</strong><small>${id === p.owner ? 'Projektverantwortung' : person(id).department}</small></div></div></div>`).join('')}</div>`)}
-    ${panel('Meilensteine', `<div class="list">${milestones}<div class="list-item"><span>Zugesagter Kundentermin</span><strong>${date(p.due)}</strong></div></div>`)}
+    ${panel('Team', `<div class="list">${team.map((id) => `<div class="list-item"><div class="meta">${avatar(id)}<div>${textButton(person(id).name, "profile", actionAttrs(id))}<small>${id === p.owner ? 'Projektverantwortung' : person(id).department}</small></div></div></div>`).join('')}</div>`)}
+    ${panel('Meilensteine', `<div class="list">${milestones}<div class="list-item"><span>${p.type === "internal" ? "Interner Abschlusstermin" : "Zugesagter Kundentermin"}</span><strong>${date(p.due)}</strong></div></div>`)}
     ${panel('Projektverlauf', `<div class="list">${[...p.events].reverse().map((entry) => `<div class="list-item">${esc(entry)}</div>`).join('')}</div>${historyList(state, state.history.filter((item) => item.project === p.id))}`)}
     </div></div>`;
 }
 
 export function whiteboard(state, prefs) {
   const all = state.tasks.filter((task) => (!prefs.boardProject || task.project === prefs.boardProject) &&
-    (!prefs.mine || task.owner === state.actor) && (state.role !== 'specialist' || task.department === person(state.actor).department));
+    (!prefs.mine || task.owner === state.actor) && (!prefs.boardType || project(state, task.project).type === prefs.boardType) &&
+    (!prefs.boardResponsibility || taskResponsibility(task) === prefs.boardResponsibility) &&
+    (state.role !== 'specialist' || hasAreaMandate(state, areaOf(task.department)?.id)));
   const chosen = state.projects.find((item) => item.id === prefs.boardProject)?.id || '';
   const control = `<label class="field">Projekt<select data-field="boardProject">${option('', 'Alle Projekte', chosen)}${state.projects.map((p) => option(p.id, p.name, chosen)).join('')}</select></label>
+    <label class="field">Projektart<select data-field="boardType">${option('', 'Alle Projektarten', prefs.boardType)}${option('external', 'Extern', prefs.boardType)}${option('internal', 'Intern', prefs.boardType)}</select></label>
+    <label class="field">Verantwortungsart<select data-field="boardResponsibility">${option('', 'Alle Verantwortungsarten', prefs.boardResponsibility)}${Object.entries(responsibilityLabels).map(([id, label]) => option(id, label, prefs.boardResponsibility)).join('')}</select></label>
     <label class="switch"><input type="checkbox" data-field="mine" ${prefs.mine ? 'checked' : ''}> Nur meine Aufgaben</label>`;
-  return hero('Whiteboard', state.role === 'specialist' ? 'Aufgaben der Konstruktion über alle Projekte hinweg.' : 'Aufgaben übernehmen, bearbeiten und Ergebnisse sichtbar machen.', control) +
+  return hero('Whiteboard', 'Aufgaben nach Projektart und Verantwortung filtern.') + `<div class="board-controls actions">${control}</div>` +
     `<div class="kanban" tabindex="0" role="region" aria-label="Aufgaben nach Status">${statuses.map((status) => {
       const items = all.filter((task) => task.status === status);
-      return `<section class="kanban-col"><h2>${status}<small>${items.length}</small></h2>${items.map((task) => `<button type="button" class="task-card" data-action="task" ${actionAttrs(task.id)}><small>${esc(project(state, task.project).name)}</small><strong>${esc(task.title)}</strong><small>${task.department} · ${task.hours} h</small><span class="meta">${badge(task.priority, task.priority === 'Hoch' ? 'yellow' : '')}<small>${person(task.owner)?.name || 'Noch offen'}</small></span></button>`).join('') || empty('Keine Aufgaben')}</section>`;
+      return `<section class="kanban-col"><h2>${status}<small>${items.length}</small></h2>${items.map((task) => `<button type="button" class="task-card" data-action="task" ${actionAttrs(task.id)}><span class="tags">${projectBadge(project(state, task.project))}${badge(responsibilityLabels[taskResponsibility(task)], taskResponsibility(task) === "technical" ? "yellow" : "blue")}</span><small>${esc(project(state, task.project).name)}</small><strong>${esc(task.title)}</strong>${areaBadge(areaOf(task.department))}<small>${task.hours} h</small><span class="meta">${badge(task.priority, task.priority === 'Hoch' ? 'yellow' : '')}<small>${person(task.owner)?.name || 'Noch offen'}</small></span></button>`).join('') || empty('Keine Aufgaben')}</section>`;
     }).join('')}</div>`;
 }
 

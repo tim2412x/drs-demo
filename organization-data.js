@@ -1,0 +1,60 @@
+export const areas = [
+  { id: 'cabinet', name: 'Schaltschrankbau', short: 'Schaltschrankbau', color: 'cabinet', lead: 'sven', deputy: 'lina', mandate: 'Verdrahtungsstandard pflegen, Schaltpläne prüfen und elektrische Prüfprotokolle freigeben.' },
+  { id: 'mechanics', name: 'Mechanische Fertigung', short: 'Mechanische Fertigung', color: 'mechanical', lead: 'paul', deputy: 'otto', mandate: 'Fertigungs- und Montagestandards pflegen, Prüfmaße definieren und mechanische Nacharbeit beurteilen.' },
+  { id: 'plc', name: 'Software SPS', short: 'Software SPS', color: 'software', lead: 'selin', deputy: 'tobias', mandate: 'SPS-Bibliothek, Schnittstellen und Testregeln pflegen sowie SPS-Releases fachlich freigeben.' },
+  { id: 'software', name: 'Software Hochsprache', short: 'Software Hochsprache', color: 'software', lead: 'ines', deputy: 'lukas', mandate: 'Code- und Schnittstellenstandards pflegen, Reviews absichern und Releases fachlich freigeben.' },
+  { id: 'engineering', name: 'Ingenieurkonstruktion', short: 'Ingenieurkonstruktion', color: 'mechanical', lead: 'lea', deputy: 'emil', mandate: 'Ingenieurstandard, Konstruktionsrichtlinien und Prüfmethoden verantworten. Bei eigener Urheberschaft oder Projektleitung prüft eine fachliche Vertretung.' },
+  { id: 'admin', name: 'Allgemeine Verwaltung', short: 'Allgemeine Verwaltung', color: 'neutral', lead: 'alina', deputy: 'jule', mandate: 'Vertriebsübergabe, Einkaufs- und Buchhaltungsabläufe sowie Dokumentenstandards betreuen. Finanzielle Ausnahmen eskalieren.' },
+  { id: 'training', name: 'Ausbildung', short: 'Ausbildung', color: 'neutral', lead: 'otto', deputy: 'lina', mandate: 'Lernaufgaben und Einsatzplanung abstimmen. Fachliche Freigaben bleiben beim jeweiligen Fachbereich.' },
+];
+
+export const organization = {
+  areas: Object.fromEntries(areas.map(({ id, lead, deputy, mandate }) => [id, { lead, deputy, mandate }])),
+  committee: ['lea', 'mara', 'selin', 'ines'],
+};
+
+const member = (id, name, area, job, skills, capacity = 40) => ({
+  id, name, area, department: areas.find((item) => item.id === area).name, job, skills, capacity,
+  initials: name.split(' ').map((word) => word[0]).join(''),
+});
+
+export const people = [
+  member('sven', 'Sven Adler', 'cabinet', 'Elektroniker · Schaltschrankbau', 'Verdrahtung, Prüfprotokolle, Inbetriebnahme'),
+  member('lina', 'Lina Koch', 'cabinet', 'Elektronikerin · Schaltschrankbau', 'Elektromontage, Fehlersuche, externe Inbetriebnahme'),
+  member('jasmin', 'Jasmin Heller', 'cabinet', 'Elektronikerin · Schaltschrankbau', 'Schaltplanprüfung, Verdrahtung und Funktionstest'),
+  member('paul', 'Paul Neumann', 'mechanics', 'Industriemechaniker · Montage', 'Baugruppenmontage, Werksabnahme, Prüfadapter'),
+  member('otto', 'Otto Seidel', 'mechanics', 'Industriemechaniker · Fertigung', 'CNC-Fertigung, Prüfmaße, Ausbildungsbetreuung'),
+  member('merve', 'Merve Aydin', 'mechanics', 'Zerspanungsmechanikerin', 'CNC-Fräsen, Vorrichtungen, Messprotokolle'),
+  member('jan', 'Jan Dietrich', 'mechanics', 'Industriemechaniker', 'Montage, Nacharbeit, Instandhaltung'),
+  member('selin', 'Selin Yilmaz', 'plc', 'SPS-Entwicklerin', 'SPS-Architektur, Sicherheit, Kundenprojekte'),
+  member('tobias', 'Tobias Fuchs', 'plc', 'SPS-Entwickler', 'SPS-Programmierung, Antriebe, Inbetriebnahme'),
+  member('anna', 'Anna Richter', 'plc', 'SPS-Entwicklerin', 'Bedienoberflächen, Schnittstellen, Test'),
+  member('ben', 'Ben Krüger', 'plc', 'SPS-Entwickler', 'Feldbus, Sensorik, Maschinenanbindung'),
+  member('eva', 'Eva Frank', 'plc', 'SPS-Entwicklerin', 'Fehlersuche, Simulation, Abnahmetests'),
+  member('noah', 'Noah Brandt', 'plc', 'SPS-Entwickler', 'Antriebstechnik, Schnittstellen'),
+  member('amina', 'Amina Wolf', 'plc', 'SPS-Entwicklerin', 'Automatisierung, Release-Tests'),
+  member('max', 'Max Schuster', 'plc', 'SPS-Entwickler', 'Roboteranbindung, Bestandsanlagen'),
+  member('ines', 'Ines Roth', 'software', 'Softwareentwicklerin · Architektur', 'Architektur, Kundenprojekte, Code-Standards'),
+  member('lukas', 'Lukas Sommer', 'software', 'Softwareentwickler', 'Datenmodellierung, APIs, Code-Reviews'),
+  member('zoe', 'Zoë Martin', 'software', 'Softwareentwicklerin', 'Frontend, Visualisierung'),
+  member('omar', 'Omar Stein', 'software', 'Softwareentwickler', 'Backend, Datenintegration'),
+  member('mira', 'Mira Scholz', 'software', 'Softwareentwicklerin', 'Automatisierte Tests, Datenvalidierung'),
+  member('felix', 'Felix Hahn', 'software', 'Softwareentwickler', 'Deployment, Schnittstellen'),
+  member('lara', 'Lara Beck', 'software', 'Softwareentwicklerin', 'Datenanalyse, Berichte'),
+  member('deniz', 'Deniz Graf', 'software', 'Softwareentwickler', 'Anwendungslogik, Integration'),
+  member('mia', 'Mia Wagner', 'software', 'Softwareentwicklerin', 'Bedienkonzepte, Frontend'),
+  member('jonas', 'Jonas Weiß', 'software', 'Softwareentwickler', 'Datenanbindung, Monitoring'),
+  member('lea', 'Lea Berger', 'engineering', 'Ingenieurin · Sondermaschinenbau', 'Ingenieurstandard, Maschinenkonstruktion, Projektleitung'),
+  member('mara', 'Mara Vogel', 'engineering', 'Ingenieurin · Sondermaschinenbau', 'Konstruktion, Prüfstationen, Projektleitung'),
+  member('nina', 'Nina Keller', 'engineering', 'Konstrukteurin', 'CAD, Greifer, Schnittstellen'),
+  member('emil', 'Emil Braun', 'engineering', 'Ingenieur · Konstruktion und Prüfung', 'Design-Reviews, Prüfablauf, Normen'),
+  member('finn', 'Finn Böhm', 'engineering', 'Konstrukteur', 'Baugruppen, technische Zeichnungen, Stücklisten'),
+  member('robin', 'Robin Weber', 'admin', 'Geschäftsführer', 'Strategie, Personal, Freigaberahmen, Ausnahmen'),
+  member('daniel', 'Daniel Schwarz', 'admin', 'Vertriebsmitarbeiter', 'Kundenanfragen, Angebote, Vertriebsübergabe'),
+  member('alina', 'Alina Kern', 'admin', 'Assistenz der Geschäftsführung', 'Koordination, Dokumentation, interne Abläufe'),
+  member('jule', 'Jule Hartmann', 'admin', 'Sachbearbeiterin · Einkauf und Lager', 'Bestellungen, Liefertermine, Wareneingang', 32),
+  member('pia', 'Pia Lorenz', 'admin', 'Sachbearbeiterin · Buchhaltung und Einkauf', 'Rechnungen, Bestellabgleich, Lagerverwaltung'),
+  member('leon', 'Leon Busch', 'training', 'Auszubildender · Mechatronik', 'Verdrahtung unter Anleitung, Lernaufträge', 24),
+  member('sara', 'Sara König', 'training', 'Auszubildende · Industriemechanik', 'Werkstückprüfung und Grundfertigkeiten unter Anleitung', 24),
+  member('tom', 'Tom Jäger', 'training', 'Auszubildender · Elektronik', 'Messprotokolle und Montage unter Anleitung', 24),
+];

@@ -1,8 +1,9 @@
-import { draftPackages, people, seed, stages, statuses, weeks } from './data.js';
-import { addHistory, bookingOptions, confirmDraft, decisionMandate, isConfirmed, loadState, makeProject, moveBooking, moveStage, occupancy, person, project, storageKey } from './model.js';
-import { actionAttrs, button, esc, icon, notice, stageName } from './ui.js';
-import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js';
-import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js';
+import { draftPackages, people, seed, statuses, weeks } from './data.js?v=2';
+import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=2';
+import { actionAttrs, button, esc, icon, notice } from './ui.js?v=2';
+import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=2';
+import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=2';
+import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=2';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -10,8 +11,9 @@ const toast = document.querySelector('#toast');
 const pageTitles = {
   kalender: 'Projektkalender', dashboard: 'Dashboard', projekte: 'Projekte',
   projekt: 'Projekte', whiteboard: 'Whiteboard', entscheidungen: 'Entscheidungen',
+  organisation: 'Organisation', prozesse: 'Prozesse & KI', fuehrung: 'Führung im Alltag',
 };
-const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', mine: false });
+const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', boardType: '', boardResponsibility: '', calendarType: '', dashboardWeek: 5, mine: false });
 let state = loadState();
 let prefs = freshPrefs();
 let toastTimer;
@@ -33,15 +35,16 @@ function showDialog([title, html]) {
 
 function render() {
   const horizontal = root.querySelector('.timeline-scroll')?.scrollLeft || 0;
-  let [route, id] = (location.hash.slice(1) || 'kalender').split('/');
+  let [route, id] = (location.hash.slice(1) || 'dashboard').split('/');
   if (!Object.hasOwn(pageTitles, route)) route = 'kalender';
   const p = project(state, id);
   const views = {
-    kalender: () => calendar(state, prefs), dashboard: () => dashboard(state), projekte: () => projectsView(state),
+    kalender: () => calendar(state, prefs), dashboard: () => dashboard(state, prefs), projekte: () => projectsView(state),
     projekt: () => p ? projectView(state, p) : projectsView(state), whiteboard: () => whiteboard(state, prefs),
-    entscheidungen: () => decisionsView(state),
+    entscheidungen: () => decisionsView(state), organisation: () => organizationView(state),
+    prozesse: () => processesView(), fuehrung: () => guideView(state),
   };
-  document.title = 'DRS · ' + (route === 'projekt' && p ? p.name : pageTitles[route]);
+  document.title = 'Thomas Automation · ' + (route === 'projekt' && p ? p.name : pageTitles[route]);
   root.innerHTML = layout(state, route, views[route]());
   const timeline = root.querySelector('.timeline-scroll');
   if (timeline) timeline.scrollLeft = horizontal;
@@ -63,7 +66,7 @@ function go(route) {
 }
 
 function manage(p) {
-  return p && state.role === 'project' && state.actor === p.owner;
+  return ownsProject(state, p);
 }
 
 function projectAction(p, contract, fn) {
@@ -73,33 +76,54 @@ function projectAction(p, contract, fn) {
 function taskById(id) { return state.tasks.find((item) => item.id === id); }
 function decisionById(id) { return state.decisions.find((item) => item.id === id); }
 
+function switchRole(id, role) {
+  const next = person(id);
+  if (!next || !userRoles(state, next.id).includes(role)) return;
+  state.actor = next.id;
+  state.role = role;
+  prefs.mine = false;
+  save('Perspektive gewechselt · ' + next.name);
+}
+
 const clickActions = {
   role: () => showDialog(rolesDialog(state)),
   'pick-role': (node) => {
-    const next = person(node.dataset.id);
-    if (!next) return;
-    state.actor = next.id;
-    state.role = next.role;
-    prefs.mine = false;
-    save('Perspektive gewechselt · ' + next.name);
+    switchRole(node.dataset.id, node.dataset.role);
+    if (node.dataset.partnerWeek) showDialog(partnerDialog(state, Number(node.dataset.partnerWeek)));
   },
   reset: () => showDialog(resetDialog()),
   'confirm-reset': () => {
     state = structuredClone(seed);
     prefs = freshPrefs();
     save('Ausgangsdaten wiederhergestellt.');
-    go('kalender');
+    go('dashboard');
     const timeline = root.querySelector('.timeline-scroll');
     if (timeline) timeline.scrollLeft = 0;
     window.scrollTo(0, 0);
   },
   close: () => dialog.close(),
   'go-calendar': () => go('kalender'),
+  'go-dashboard': () => go('dashboard'),
+  'go-organization': () => go('organisation'),
+  'go-guide': () => go('fuehrung'),
+  'go-processes': () => go('prozesse'),
+  'process-step': (node) => {
+    const content = processStepDialog(node.dataset.id, Number(node.dataset.step), state, node.dataset.project);
+    if (content) showDialog(content);
+  },
+  profile: (node) => { if (person(node.dataset.id)) showDialog(profileDialog(state, node.dataset.id, node.dataset.week ? Number(node.dataset.week) : prefs.dashboardWeek)); },
+  team: (node) => { if (areaOf(node.dataset.id)) showDialog(teamDialog(state, node.dataset.id)); },
+  'edit-area': (node) => { if (state.role === 'executive' && areaOf(node.dataset.id)) showDialog(editAreaDialog(state, node.dataset.id)); },
+  'edit-project-owner': (node) => { if (state.role === 'executive' && project(state, node.dataset.id)) showDialog(editProjectOwnerDialog(state, node.dataset.id)); },
+  'edit-committee': () => { if (state.role === 'executive') showDialog(editCommitteeDialog(state)); },
+  'new-internal': () => { if (state.role === 'project') showDialog(internalDialog()); },
+  'show-partner-week': () => { prefs.dashboardWeek = 2; render(); },
+  partner: (node) => showDialog(partnerDialog(state, Number(node.dataset.week))),
   'go-projects': () => go('projekte'),
   'go-project': (node) => go('projekt/' + node.dataset.id),
   'go-decisions': () => go('entscheidungen'),
-  'go-board': () => { prefs.boardProject = ''; go('whiteboard'); },
-  'project-board': (node) => { prefs.boardProject = node.dataset.id; go('whiteboard'); },
+  'go-board': () => { prefs.boardProject = ''; prefs.boardType = ''; prefs.boardResponsibility = ''; go('whiteboard'); },
+  'project-board': (node) => { prefs.boardProject = node.dataset.id; prefs.boardType = ''; prefs.boardResponsibility = ''; go('whiteboard'); },
   expand: (node) => {
     const key = node.dataset.id;
     if (prefs.expanded.has(key)) prefs.expanded.delete(key);
@@ -139,7 +163,7 @@ const clickActions = {
     const p = project(state, node.dataset.id);
     projectAction(p, 'confirmed', () => {
       if (p.stage >= 7) return;
-      showDialog(['Projektphase wechseln', notice('Nächste Phase: ' + stageName(p.stage + 1)) + button('Phase bestätigen', 'confirm-stage', actionAttrs(p.id), 'primary')]);
+      showDialog(['Projektphase wechseln', notice('Nächste Phase: ' + stepsFor(p)[p.stage + 1].title) + button('Phase bestätigen', 'confirm-stage', actionAttrs(p.id), 'primary')]);
     });
   },
   'confirm-stage': (node) => {
@@ -150,17 +174,38 @@ const clickActions = {
       save('Projektphase aktualisiert.');
     });
   },
+  'new-task': (node) => {
+    const p = project(state, node.dataset.id);
+    if (manage(p)) showDialog(newTaskDialog(p));
+  },
   task: (node) => {
     const task = taskById(node.dataset.id);
     if (task) showDialog(taskDialog(state, task));
   },
   claim: (node) => {
     const task = taskById(node.dataset.id);
-    if (state.role !== 'employee' || !task || task.owner || task.status !== 'Offen' || task.department !== person(state.actor).department) return;
+    if (!canClaimTask(state, task)) return;
     task.owner = state.actor;
     task.status = 'Übernommen';
     save('Aufgabe übernommen.', { close: false });
     showDialog(taskDialog(state, task));
+  },
+  'request-review': (node) => {
+    const task = taskById(node.dataset.id);
+    if (!task || taskResponsibility(task) !== 'technical' || (task.owner !== state.actor && !manage(project(state, task.project)))) return;
+    let review = state.decisions.find((item) => item.task === task.id);
+    if (review && review.status !== 'rejected') return;
+    if (review) {
+      review.status = 'open';
+      delete review.reason;
+      delete review.actor;
+    } else {
+      review = { id: nextId(), project: task.project, task: task.id, kind: 'technical', title: 'Fachprüfung · ' + task.title, detail: task.result, status: 'open' };
+      state.decisions.push(review);
+    }
+    task.status = 'Klärungsbedarf';
+    save('Fachprüfung angefragt.', { close: false });
+    showDialog(decisionDialog(state, review));
   },
   decision: (node) => {
     const decision = decisionById(node.dataset.id);
@@ -179,7 +224,7 @@ const clickActions = {
   conflict: (node) => showDialog(conflictDialog(state, node.dataset.id, Number(node.dataset.week))),
   agreement: (node) => showDialog(conflictDialog(state, node.dataset.id, Number(node.dataset.week), 'agreement')),
   committee: (node) => {
-    if (state.role === 'project' && person(state.actor).committee) showDialog(conflictDialog(state, node.dataset.id, Number(node.dataset.week), 'committee'));
+    if (inCommittee(state)) showDialog(conflictDialog(state, node.dataset.id, Number(node.dataset.week), 'committee'));
   },
 };
 
@@ -187,6 +232,64 @@ const required = (values) => values.every((value) => typeof value === 'string' &
 const trim = (data, key) => String(data.get(key) || '').trim();
 
 const submitActions = {
+  'edit-area': (form, data) => {
+    if (state.role !== 'executive') return;
+    const area = areaOf(form.dataset.id);
+    const lead = trim(data, 'lead');
+    const deputy = trim(data, 'deputy');
+    const mandate = trim(data, 'mandate');
+    const eligible = (id) => area.id === 'training' ? ['mechanics', 'cabinet', 'engineering'].includes(person(id)?.area) : person(id)?.area === area.id;
+    if (!eligible(lead) || (deputy && (!eligible(deputy) || deputy === lead)) || !mandate) return 'Wähle passende Personen und beschreibe den Entscheidungsrahmen. Die Vertretung muss eine andere Person sein.';
+    state.organization.areas[area.id] = { lead, deputy, mandate };
+    addHistory(state, { title: 'Fachmandat aktualisiert · ' + area.name, reason: person(lead).name + ' · ' + mandate, authority: 'Geschäftsführung' });
+    save('Fachmandat gespeichert.');
+  },
+  'edit-project-owner': (form, data) => {
+    if (state.role !== 'executive') return;
+    const p = project(state, form.dataset.id);
+    const next = person(trim(data, 'owner'));
+    if (!p || !next || next.area === 'training') return 'Wähle eine projektverantwortliche Person.';
+    if (p.owner !== next.id) {
+      const old = person(p.owner);
+      p.owner = next.id;
+      for (const task of state.tasks.filter((item) => item.project === p.id && taskResponsibility(item) === 'project' && item.status !== 'Abgeschlossen')) {
+        if (task.owner) task.owner = next.id;
+        task.department = next.department;
+      }
+      addHistory(state, { project: p.id, title: 'Projektverantwortung geändert', reason: old.name + ' → ' + next.name, authority: 'Geschäftsführung' });
+    }
+    save('Projektverantwortung gespeichert.');
+  },
+  'edit-committee': (form, data) => {
+    if (state.role !== 'executive') return;
+    const ids = [...new Set(data.getAll('member'))];
+    const eligible = new Set([...state.projects.map((p) => p.owner), ...state.organization.committee]);
+    if (ids.length < 2 || ids.some((id) => !eligible.has(id))) return 'Wähle mindestens zwei berechtigte Personen aus.';
+    state.organization.committee = ids;
+    addHistory(state, { title: 'Koordinationsgremium neu besetzt', reason: ids.map((id) => person(id).name).join(', '), authority: 'Geschäftsführung' });
+    save('Besetzung gespeichert.');
+  },
+  'internal-project': (form, data) => {
+    if (state.role !== 'project') return;
+    const [name, goal, due] = ['name', 'goal', 'due'].map((key) => trim(data, key));
+    if (!required([name, goal, due])) return 'Bitte alle Angaben ausfüllen.';
+    const p = makeProject(state.actor, { name, client: 'Thomas Automation', goal, due });
+    Object.assign(p, { type: 'internal', workflow: 'internal', contract: 'confirmed', stage: 3, brief: goal, risk: 'Abhängigkeiten der beteiligten Fachbereiche klären.', events: ['Interner Projektauftrag angelegt'], phases: [{ stage: 3, start: 0, end: 0 }] });
+    state.projects.push(p);
+    save('Internes Projekt angelegt.');
+    go('projekt/' + p.id);
+  },
+  partner: (form, data) => {
+    const week = Number(form.dataset.week);
+    const suggestion = partnerCandidate(state, week);
+    if (!suggestion || !ownsProject(state, suggestion.p)) return 'Die Kapazität oder das Projektmandat hat sich geändert. Öffne den aktuellen Vorschlag.';
+    if (!data.has('approved')) return 'Bestätige die Abstimmung mit Partner und Schaltschrankbau.';
+    const { p, person: member, hours } = suggestion;
+    state.bookings.push({ id: 'partner-extra-' + week, project: p.id, person: member.id, week, hours, label: 'Zusätzliche Inbetriebnahme beim Partner' });
+    p.phases.push({ stage: 6, start: week, end: week });
+    addHistory(state, { project: p.id, title: 'Partner-Einsatz bestätigt', reason: member.name + ' übernimmt ' + hours + ' h in KW ' + weeks[week].number + ' nach Abstimmung mit Partner und Schaltschrankbau.', authority: 'Projektverantwortung' });
+    save('Partner-Einsatz eingeplant.');
+  },
   'create-inquiry': (form, data) => {
     if (state.role !== 'project') return;
     const [name, client, goal, due] = ['name', 'client', 'goal', 'due'].map((key) => trim(data, key));
@@ -235,6 +338,16 @@ const submitActions = {
     p.events.push('Angebot als versandt markiert und vorläufige Kapazitäten hinterlegt');
     save('Angebotsversand vermerkt.');
   },
+  'new-task': (form, data) => {
+    const p = project(state, form.dataset.id);
+    if (!manage(p)) return;
+    const [title, result, mandate, due] = ['title', 'result', 'mandate', 'due'].map((key) => trim(data, key));
+    const area = areaOf(trim(data, 'area'));
+    const responsibility = trim(data, 'responsibility');
+    if (!area || !required([title, result, mandate, due]) || !['execution', 'project', 'technical'].includes(responsibility)) return 'Bitte ergänze alle Pflichtangaben.';
+    state.tasks.push({ id: nextId(), project: p.id, title, result, mandate, due, responsibility, department: responsibility === 'project' ? person(p.owner).department : area.name, hours: Number(data.get('hours')), status: 'Offen', owner: '', priority: 'Normal', process: p.workflow, step: p.stage });
+    save('Aufgabe ins Whiteboard gestellt.');
+  },
   task: (form, data) => {
     const task = taskById(form.dataset.id);
     if (!task) return;
@@ -245,8 +358,8 @@ const submitActions = {
     if (!statuses.includes(status)) return 'Bitte einen Status auswählen.';
     if (status === 'Offen' && manager && owner && !task.owner) status = 'Übernommen';
     if (status === 'Offen') owner = '';
-    if (status !== 'Offen' && (!owner || person(owner)?.department !== task.department)) return 'Bitte eine verantwortliche Person aus dem Fachbereich auswählen.';
-    if (status === 'Abgeschlossen' && state.decisions.some((item) => item.task === task.id && item.status !== 'approved')) return 'Für den Abschluss ist die fachliche Freigabe erforderlich.';
+    if (status !== 'Offen' && (!owner || !taskCandidates(state, task).some((item) => item.id === owner))) return 'Bitte eine Person auswählen, die für diese Verantwortung berechtigt ist.';
+    if (status === 'Abgeschlossen' && taskResponsibility(task) === 'technical' && !state.decisions.some((item) => item.task === task.id && item.status === 'approved')) return 'Für den Abschluss ist die fachliche Freigabe erforderlich.';
     task.owner = owner;
     task.status = status;
     save('Aufgabe gespeichert.');
@@ -257,7 +370,7 @@ const submitActions = {
     const week = Number(form.dataset.week);
     const reason = trim(data, 'reason');
     const committee = form.dataset.mode === 'committee';
-    if (state.role !== 'project' || (committee && !person(state.actor).committee) ||
+    if (state.role !== 'project' || (committee && !inCommittee(state)) ||
       (!committee && !manage(project(state, item?.project)))) return;
     if (!reason || !data.has('authorized')) return 'Begründung und gemeinsame Bestätigung sind erforderlich.';
     if (!item || !item.flexible || !isConfirmed(state, item) || item.person !== form.dataset.id || item.week !== week) return 'Der Einsatz gehört inzwischen zu einer anderen Planung.';
@@ -287,7 +400,7 @@ const submitActions = {
     const p = project(state, decision.project);
     if (outcome === 'approved' && decision.kind === 'budget') p.planned += decision.amount;
     if (outcome === 'approved' && decision.kind === 'customer') p.due = decision.proposedDue;
-    if (outcome === 'approved' && decision.kind === 'technical') taskById(decision.task).status = 'Abgeschlossen';
+    if (decision.kind === 'technical') taskById(decision.task).status = outcome === 'approved' ? 'Abgeschlossen' : 'Klärungsbedarf';
     addHistory(state, { project: p.id, title: decision.title + ' · ' + (outcome === 'approved' ? 'bestätigt' : 'abgelehnt'), reason, authority: rule.role });
     save('Beschluss dokumentiert.');
   },
@@ -320,9 +433,14 @@ document.addEventListener('submit', (event) => {
 document.addEventListener('change', (event) => {
   const field = event.target.dataset.field;
   if (!field) return;
+  if (field === 'pick-role') {
+    if (event.target.value) switchRole(event.target.value, event.target.dataset.role);
+    return;
+  }
   if (field === 'tentative') prefs.showTentative = event.target.checked;
   if (field === 'mine') prefs.mine = event.target.checked;
-  if (field === 'boardProject') prefs.boardProject = event.target.value;
+  if (['boardProject', 'boardType', 'boardResponsibility', 'calendarType'].includes(field)) prefs[field] = event.target.value;
+  if (field === 'dashboardWeek') prefs.dashboardWeek = Number(event.target.value);
   render();
   root.querySelector(`[data-field="${field}"]`)?.focus({ preventScroll: true });
 });
@@ -336,7 +454,7 @@ window.addEventListener('hashchange', () => {
   render();
 });
 window.addEventListener('storage', (event) => {
-  if (event.key !== storageKey) return;
+  if (event.key !== storageKey && event.key !== null) return;
   state = loadState();
   if (dialog.open) dialog.close();
   render();

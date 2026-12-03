@@ -33,3 +33,13 @@ Die JavaScript-Dateien wurden syntaktisch geprüft. Bei den geprüften Abläufen
 3. Die fachliche Freigabe um Mangel, Korrekturaufgabe, erneute Freigabe und Projektabschluss ergänzen.
 4. Wissenssuche mit fiktiven Dokumenten und Projekten ergänzen.
 5. Den gesamten Vorführablauf im Browser durchspielen, einschließlich Tablet, Neuladen und Reset.
+
+## Thomas Automation
+
+Die Erweiterung bildet 38 fiktive Profile in sieben Bereichen ab. Der Standardschwerpunkt und die Projektleitungsrolle der Ingenieurin sind getrennte Mandate derselben Person. Fachmandate, Vertretung, Projektleitung und Gremium sind über die Geschäftsführungsperspektive bearbeitbar. Fachfreigaben verlangen eine unabhängige berechtigte Person. Interne und externe Vorhaben erscheinen getrennt, Aufgaben unterscheiden Ausführung, Projektverantwortung und Fachverantwortung.
+
+Auslastung ergibt sich aus eingesetzten Stunden je Person und Woche. Das Dashboard zeigt Teamampel, bestätigte Planstunden, optionale Angebotsstunden und Zwölf-Wochen-Mittel je Bereich. Die Schwellen sind fiktive Planungsvorgaben für diese Demo. Der Partnervorschlag für Schaltschrankbau in KW 04 plant zusätzliche Stunden erst nach bestätigter Abstimmung.
+
+`organization-data.js` enthält Profile und Fachmandate. `process-data.js` enthält die klickbaren Arbeitsprozesse und Beispiele. `organization-views.js` rendert Auslastung, Organisation, Profile und die Prozesshilfe. Die neue Browser-Speicherung ergänzt vorhandene Version-1-Daten um die Thomas-Automation-Struktur. Der Reset lädt den neuen Ausgangsstand.
+
+Syntaktische Prüfung und Modell-/Rendering-Checks durchgeführt. Geprüft wurden Personenzahlen pro Bereich, Mehrfachrollen, interne/externe Projektansichten, Softwareeinsätze in Maschinenbauprojekten, Partnervorschlag sowie der Erhalt des Vega-Konflikts mit 48 von 40 Stunden und der anschließenden Entlastung auf 24 Stunden.

@@ -1,31 +1,24 @@
-# Dynamic Responsibility System
+# Thomas Automation · Dynamic Responsibility System
 
-Klickbare Demo für einen fiktiven Sondermaschinenbauer. Sie zeigt, wie feste Fachzuständigkeiten und operative Selbstorganisation in einem Maschinenprojekt zusammenwirken.
+Klickbare Demo für Projektplanung, Zuständigkeiten und operative Selbstorganisation bei Thomas Automation. Die Namen der Mitarbeitenden, Kunden, Projekte sowie Kapazitäts- und Budgetzahlen sind fiktiv.
 
 **[Öffentliche Demo öffnen](https://tim2412x.github.io/drs-demo/)**
 
-## Lokal starten
+## Vorführung
 
-Öffne im Repository einen Terminal und starte einen statischen HTTP-Server.
+1. **Auslastung.** Das Dashboard zeigt alle sieben Fachbereiche und ihre Auslastungsampeln. Unter 65 % bedeutet unter Ziel, 65–90 % liegt im Zielbereich, über 90–100 % lässt wenig Puffer, über 100 % bedeutet Überlast. Der Strich im Balken markiert den Durchschnitt des jeweiligen Bereichs über zwölf Wochen. Umschalten zwischen bestätigter Planung und Angebotsvorschau aktualisiert Werte, Ampeln und Durchschnitt.
+2. **Schaltschrankbau.** In KW 04 den Vorschlag für die externe Inbetriebnahme prüfen. Nach dem Wechsel zur verantwortlichen Mara Vogel lässt sich der Partnereinsatz nach Rücksprache bestätigen. Die 16 Stunden erscheinen in Kalender und Dashboard.
+3. **Organisation.** Lea Berger verantwortet den Ingenieurstandard und die meisten Maschinenbauprojekte. Ihr Profil zeigt die getrennten Mandate. In der Perspektive der Geschäftsführung lassen sich Fachverantwortung, Vertretung, Entscheidungsrahmen, Projektleitung und Gremium bearbeiten.
+4. **Aufgaben.** Bei den Projekten und im Kalender zwischen internen Vorhaben und externen Kundenprojekten unterscheiden. Auf dem Whiteboard nach Projektart und Verantwortung filtern. Als Nina Keller kann man die offene Greifer-Schnittstelle übernehmen. Eine Projektverantwortliche kann im eigenen Projekt auch Aufgaben mit definiertem Ergebnis und Mandat anlegen.
+5. **KI im Prozess.** Unter **Prozesse & KI** oder direkt am Projekt und an der Aufgabe einen Arbeitsschritt öffnen. Beispiel **Bestellung vorbereiten** zeigt Eingabe, KI-Entwurf und menschliche Freigabe. Unter **Führung im Alltag** erklärt die Entscheidungsampel, welche Rolle selbst entscheidet, fachlich abstimmt oder eskaliert.
+6. **Ressourcenkonflikt.** Im Projektkalender den Vega-Einsatz in KW 08 vorziehen. Sven Adler steigt auf 48 von 40 Stunden. Das Koordinationsgremium kann die Verschiebung nach KW 09 begründen und bestätigen. Der Kundentermin bleibt bestehen.
+
+## Lokal starten und aktualisieren
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Danach [http://localhost:8000](http://localhost:8000/) öffnen. Die App hat keine Build-Abhängigkeiten. Sie nutzt relative Pfade, browserlokale Speicherung und URL-Hashes für die Ansichten. Der Rollenwechsel simuliert die Perspektive und dient der Vorführung. **Demo zurücksetzen** stellt den Ausgangsstand in diesem Browser wieder her.
+Danach [http://localhost:8000](http://localhost:8000/) öffnen. Die Anwendung läuft statisch und speichert Änderungen im Browser. **Demo zurücksetzen** stellt den Ausgangsstand wieder her. KI-Ausgaben sind gekennzeichnete Simulationen. Bestellungen und Kommunikation werden in der Demo vorbereitet und gezeigt. Browserübergreifende Synchronisierung ist für diesen Vorführstand nicht vorgesehen.
 
-## Demoablauf
-
-1. **Kalender.** In **Montage · KW 07** laufen Orion und Vega mit zusammen 36 von 40 Stunden. Das offene Angebot Mira erhöht die Vorschau auf 52 Stunden. Den Schalter **Vorläufige Planung** nutzen, um den Unterschied zu sehen. In **Konstruktion · KW 03** laufen Vega und Atlas gleichzeitig innerhalb der Kapazität. **KW 13** ist unbelegt.
-2. **Konflikt.** Unter **Vorführfall · Inbetriebnahme** den Vega-Einsatz probeweise in KW 08 vorziehen. Sven Adler steigt auf 48 von 40 Stunden. Über **Konflikt besprechen** und **Für das Gremium öffnen** KW 09 wählen, gemeinsam bestätigen und begründen. Der Kundentermin bleibt bestehen. Der Beschluss ist unter **Entscheidungen** und im Vega-Projekt dokumentiert. Mara Vogel kann als verantwortliche Person auch einvernehmlich umplanen.
-3. **Auftrag.** Als Lea Berger **Neue Anfrage** öffnen und das Beispiel **Verpackungsanlage Lyra** auswählen. Lastenheft, Arbeitspakete und Einsatzwochen prüfen und bestätigen. Angebot als versandt markieren und die Annahme separat erfassen. Im Kalender wechseln dieselben Buchungen von vorläufig zu bestätigt.
-4. **Aufgaben.** Zu **Nina Keller** wechseln. Auf dem Whiteboard **Greifer-Schnittstelle auslegen** übernehmen und **In Bearbeitung** wählen. Das Projekt **Handhabungszelle Atlas** zeigt die Zuständigkeit. Als **Emil Braun** lassen sich Aufgaben der Konstruktion projektübergreifend einsehen und der Vega-Prüfablauf fachlich freigeben.
-5. **Geschäftsführung.** Die Budgetentscheidung **Mehrkosten für Steuerung freigeben** prüfen. 12.000 € liegen außerhalb des sichtbaren Freigaberahmens von 7.500 €. Als **Robin Weber** kann der Beschluss begründet und bestätigt werden.
-
-## Funktionsstand
-
-Block 1 umfasst Projektkalender und Kapazitätsplanung, Dashboard, Anfrage bis Auftragsannahme, Projektphasen, Lastenheft, Whiteboard, Rollenwechsel und dokumentierte Entscheidungen. Namen, Dokumente, Zahlen und Termine sind erfunden. Der KI-Entwurf besteht aus vorbereiteten Regeln und Textbausteinen. Er lässt sich vor der Bestätigung vollständig bearbeiten. Der Versand eines Angebots wird als Status im Projektverlauf erfasst. Block 2 für Organisationsansicht, weitere KI-Aktionen, Wissenssuche und Projektabschluss ist in [PROGRESS.md](./PROGRESS.md) beschrieben.
-
-## GitHub Pages
-
-In **Settings → Pages** unter **Build and deployment** die Quelle **Deploy from a branch** wählen. **main** und **/(root)** auswählen und speichern. Die Startdatei ist `index.html`. Eine leere `.nojekyll` sorgt für die direkte Bereitstellung der statischen Dateien. Nach der Bereitstellung zeigt GitHub die öffentliche URL auf der Pages-Einstellungsseite an. [GitHub-Dokumentation zur Veröffentlichungsquelle](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+GitHub Pages stellt den Ordner **/(root)** auf dem Branch **main** bereit. [Aktueller Entwicklungs- und Abnahmestand](./PROGRESS.md)

@@ -1,5 +1,5 @@
-import { weeks, stages, roles, statuses } from './data.js';
-import { person } from './model.js';
+import { weeks, stages, roles, statuses } from './data.js?v=2';
+import { person } from './model.js?v=2';
 
 const symbols = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',

@@ -1,6 +1,8 @@
-import { draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js';
-import { bookingOptions, decisionMandate, isConfirmed, occupancy, person, problem, project } from './model.js';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, roleLabel, taskStatus, textButton } from './ui.js';
+import { areas, draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=2';
+import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=2';
+import { areaBadge, light } from './organization-views.js?v=2';
+import { taskStep } from './process-data.js?v=2';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=2';
 
 const submit = (label) => `<button class="btn primary" type="submit">${label}</button>`;
 const form = (action, body, label, attrs = '') => `<form class="form" data-form="${action}" ${attrs}>${body}<p class="form-error" role="alert" hidden></p><div class="actions">${submit(label)}</div></form>`;
@@ -11,8 +13,16 @@ const weekOptions = (selected, items = weeks) => items.map((item) => option(item
 const intro = (text) => `<p class="muted">${text}</p>`;
 
 export function rolesDialog(state) {
-  return ['Perspektive wechseln', intro('Der Rollenwechsel ändert, welche Aktionen in der Demo verfügbar sind.') +
-    `<div class="form">${roles.map((role) => `<div><h3>${role.label}</h3><small>${role.description}</small><div class="role-grid">${people.filter((item) => item.role === role.id).map((item) => `<button type="button" class="role-choice" data-action="pick-role" ${actionAttrs(item.id)} aria-pressed="${state.actor === item.id}">${avatar(item.id)}<span><strong>${item.name}</strong><small>${item.department}${item.committee ? ' · Gremium' : ''}</small></span></button>`).join('')}</div></div>`).join('')}</div>`];
+  const featured = { employee: ['nina', 'sven', 'jule'], project: ['lea', 'mara', 'selin'], specialist: ['lea', 'emil', 'ines'], executive: ['robin'] };
+  return ['Perspektive wechseln', intro('Eine Person kann mehrere Mandate haben. Wähle die Perspektive für die Aufgabe, die du gerade bearbeitest.') +
+    `<div class="form">${roles.map((role) => {
+      const members = people.filter((item) => userRoles(state, item.id).includes(role.id));
+      return `<fieldset><legend>${role.label}</legend><small>${role.description}</small><div class="role-grid">${featured[role.id].filter((id) => members.some((item) => item.id === id)).map((id) => {
+        const member = person(id);
+        return `<button type="button" class="role-choice" data-action="pick-role" ${actionAttrs(id)} data-role="${role.id}" aria-pressed="${state.actor === id && state.role === role.id}">${avatar(id)}<span><strong>${member.name}</strong><small>${member.department}</small></span></button>`;
+      }).join('')}</div>
+      ${role.id !== 'executive' ? `<label class="field">Person für ${role.label}<select data-field="pick-role" data-role="${role.id}">${option('', 'Weitere Person wählen', '')}${memberOptions(members, '')}</select></label>` : ''}</fieldset>`;
+    }).join('')}</div>`];
 }
 
 export function resetDialog() {
@@ -40,7 +50,7 @@ export function draftDialog(p) {
       const result = p.fromSample ? item.result : ['Abgestimmte Konstruktionsunterlagen.', 'Bestätigte Lieferung der Zukaufteile.', 'Vollständiges Prüfprotokoll.', 'Dokumentierte Abnahme beim Kunden.'][index];
       return `<fieldset><legend>${stages[item.stage]}</legend><label>Arbeitspaket<input required maxlength="110" name="title-${index}" value="${esc(title)}"></label>
       <label>Erwartetes Ergebnis<input required maxlength="200" name="result-${index}" value="${esc(result)}"></label>
-      <label>Kompetenz / geplante Person<select name="person-${index}">${memberOptions(people.filter((member) => member.role === 'employee' || member.role === 'specialist'), item.person)}</select></label>
+      <label>Kompetenz / geplante Person<select name="person-${index}">${memberOptions(people.filter((member) => member.area === person(item.person).area || (item.stage === 7 && member.area === 'plc')), item.person)}</select></label>
       <div class="form-grid"><label>Woche<select name="week-${index}">${weekOptions(Math.min(current, item.week), weeks.filter((week) => week.index <= current))}</select></label>
       <label>Aufwand in Stunden<input required type="number" min="1" max="40" name="hours-${index}" value="${item.hours}"></label></div></fieldset>`;
     }).join('')}`, 'Entwurf bestätigen', actionAttrs(p.id))];
@@ -67,34 +77,50 @@ export function acceptDialog(state, p) {
     button('Annahme bestätigen', 'confirm-accept', actionAttrs(p.id), 'primary')];
 }
 
+export function newTaskDialog(p) {
+  return ['Aufgabe anlegen', form('new-task', `
+    <label>Aufgabentitel<input name="title" required maxlength="110"></label>
+    <div class="form-grid"><label>Verantwortungsart<select name="responsibility">${Object.entries(responsibilityLabels).map(([id, label]) => option(id, label, 'execution')).join('')}</select></label>
+    <label>Fachbereich<select name="area">${areas.map((area) => option(area.id, area.name, person(p.owner).area)).join('')}</select></label></div>
+    <label>Erwartetes Ergebnis<textarea name="result" required maxlength="600"></textarea></label>
+    <label>Entscheidungsspielraum<textarea name="mandate" required maxlength="600"></textarea></label>
+    <div class="form-grid"><label>Aufwand in Stunden<input type="number" min="1" max="200" value="4" name="hours" required></label>
+    <label>Frist<input type="date" name="due" required max="${p.due}" value="${p.due}"></label></div>`, 'Aufgabe ins Whiteboard stellen', actionAttrs(p.id))];
+}
+
 export function taskDialog(state, task) {
   const p = project(state, task.project);
   const own = state.actor === task.owner;
-  const manager = state.role === 'project' && state.actor === p.owner;
-  const available = !task.owner && task.status === 'Offen';
-  const suitable = person(state.actor).department === task.department;
-  const self = state.role === 'employee' && available && suitable;
+  const manager = ownsProject(state, p);
   const review = state.decisions.find((item) => item.task === task.id);
-  return [task.title, `<div class="meta">${projectLink(p)} ${taskStatus(task)}</div>${details([
-    ['Fachbereich', task.department], ['Verantwortlich', person(task.owner)?.name || 'Noch offen'], ['Priorität', task.priority], ['Aufwand', task.hours + ' h'], ['Frist', date(task.due)],
-  ])}<div><h3>Erwartetes Ergebnis</h3><p>${esc(task.result)}</p></div><div><h3>Entscheidungsspielraum</h3><p>${esc(task.mandate)}</p></div>` +
-    (review ? button('Fachliche Freigabe öffnen', 'decision', actionAttrs(review.id)) : '') +
-    (self ? button('Aufgabe übernehmen', 'claim', actionAttrs(task.id), 'primary') : '') +
+  const kind = taskResponsibility(task);
+  const [process, step] = taskStep(task);
+  return [task.title, `<div class="meta">${projectLink(p)} ${badge(responsibilityLabels[kind], kind === 'technical' ? 'yellow' : 'blue')}</div>${details([
+    ['Fachbereich', areaBadge(areaOf(task.department))], ['Aufgabe übernommen von', person(task.owner)?.name || 'Noch offen'], ['Entscheidet im Mandat', esc(taskAuthority(state, task))], ['Status', task.status], ['Aufwand', task.hours + ' h'], ['Frist', date(task.due)],
+  ])}<div><h3>Erwartetes Ergebnis</h3><p>${esc(task.result)}</p></div><div><h3>Entscheidungsspielraum</h3><p>${esc(task.mandate)}</p></div>
+  ${notice(kind === 'project' ? 'Stimme Änderungen innerhalb des Projektauftrags ab. Kundenzusagen und Budgetausnahmen gehen an die Geschäftsführung.'
+    : kind === 'technical' ? 'Lege das Ergebnis der zuständigen Fachverantwortung oder ihrer unabhängigen Vertretung zur Prüfung vor.'
+    : 'Prüfe Ergebnis, Frist und Mandat. Übernimm die Aufgabe, wenn sie zu deinem Fachbereich passt.')}` +
+    `<div class="actions">${button(icon('sparkle') + ' KI im Arbeitsschritt', 'process-step', `data-id="${process}" data-step="${step}" data-project="${p.id}"`)}
+    ${review ? button('Fachliche Freigabe öffnen', 'decision', actionAttrs(review.id)) : ''}
+    ${kind === 'technical' && (!review || review.status === 'rejected') && (own || manager) ? button('Fachprüfung anfragen', 'request-review', actionAttrs(task.id)) : ''}
+    ${canClaimTask(state, task) ? button('Aufgabe übernehmen', 'claim', actionAttrs(task.id), 'primary') : ''}</div>` +
     (manager || (own && state.role !== 'executive') ? form('task', `
-      ${manager ? `<label>Verantwortliche Person<select name="owner"><option value="">Noch offen</option>${memberOptions(people.filter((item) => item.department === task.department), task.owner)}</select></label>` : ''}
+      ${manager ? `<label>Verantwortliche Person<select name="owner"><option value="">Noch offen</option>${memberOptions(taskCandidates(state, task), task.owner)}</select></label>` : ''}
       <label>Status<select name="status">${options(statuses, task.status)}</select></label>`, 'Aufgabe speichern', actionAttrs(task.id)) : '')];
 }
 
 export function cellDialog(state, key, week, showTentative) {
   const individual = person(key);
-  const ids = individual ? [individual.id] : people.filter((item) => item.department === key).map((item) => item.id);
+  const area = areaOf(key);
+  const ids = individual ? [individual.id] : membersOf(area?.id).map((item) => item.id);
   const load = occupancy(state, week, ids, showTentative);
   const issue = problem(state, week, ids, showTentative);
   const dateRange = weeks[week].label;
   const items = load.items.filter((item) => showTentative || isConfirmed(state, item));
   const buttons = issue?.type === 'conflict' ? button('Konflikt besprechen', 'conflict', `data-id="${issue.id}" data-week="${week}"`, 'primary') : '';
-  return [`${individual?.name ?? key} · ${kw(week)}`,
-    intro(`${dateRange} 2027 · alle Angaben in Stunden`) + details([
+  return [`${individual?.name ?? area?.name ?? key} · ${kw(week)}`,
+    intro(`${dateRange} 2027 · alle Angaben in Stunden`) + `<div class="actions">${light(loadSignal(load))} <strong>${loadSignal(load).title}</strong>${individual ? button("Profil öffnen", "profile", `data-id="${individual.id}" data-week="${week}"`) : button("Team und Rollen", "team", actionAttrs(area.id))}</div>` + details([
       ['Verplant / verfügbar', `${load.hours} / ${load.capacity} h`], ['Bestätigt', `${load.confirmed} h`],
       ['Vorläufig', showTentative ? `${load.tentative} h` : 'Ausgeblendet'], ['Frei nach bestätigter Planung', `${Math.max(0, load.capacity - load.confirmed)} h`],
     ]) + (issue ? notice(`<strong>${issue.type === 'conflict' ? 'Bestätigter Engpass' : 'Möglicher Engpass bei Angebotsannahme'}</strong> · ${person(issue.id).name} · ${issue.hours} von ${issue.capacity} h`, issue.type === 'conflict' ? 'red' : 'yellow') : '') +
@@ -113,7 +139,7 @@ export function conflictDialog(state, id, week, mode = '') {
   const load = occupancy(state, week, [id], false);
   const choices = load.items.filter((item) => isConfirmed(state, item) && item.flexible)
     .flatMap((item) => bookingOptions(state, item).map((target) => ({ item, target, p: project(state, item.project) })));
-  const authorized = state.role === 'project' && person(state.actor).committee;
+  const authorized = inCommittee(state);
   const scope = mode === 'agreement' ? choices.filter((choice) => choice.p.owner === state.actor) : choices;
   const attrs = `data-id="${id}" data-week="${week}"`;
   let actions = '';
@@ -142,7 +168,7 @@ export function decisionDialog(state, decision) {
   const approve = decision.kind === 'budget' ? 'Planbudget um ' + money(decision.amount) + ' erhöhen'
     : decision.kind === 'customer' ? 'Kundentermin auf ' + date(decision.proposedDue) + ' ändern' : 'Prüfablauf fachlich freigeben';
   const reject = decision.kind === 'technical' ? 'Zur fachlichen Klärung zurückgeben' : 'Bestehende Zusage beibehalten';
-  return [decision.title, `<div class="meta">${badge(rule.label + ' · ' + rule.role, rule.level)}${projectLink(p)}</div>${intro(esc(decision.detail))}` +
+  return [decision.title, `<div class="meta">${badge(rule.label + ' · ' + rule.role, rule.level)}${projectLink(p)}</div>${intro(esc(decision.detail))}<p><strong>Zuständig</strong> · ${esc(rule.owner)}</p>` +
     (decision.kind === 'budget' ? details([['Freigaberahmen', money(p.limit)], ['Vorgeschlagene Mehrkosten', money(decision.amount)]]) : '') +
     (decision.kind === 'customer' ? details([['Aktueller Kundentermin', date(p.due)], ['Vorschlag', date(decision.proposedDue)]]) : '') +
     `<div><h3>Optionen</h3><ol><li>${approve}</li><li>${reject}</li></ol></div>` +
