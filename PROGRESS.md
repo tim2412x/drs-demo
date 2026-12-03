@@ -13,7 +13,18 @@ Block 1 ist implementiert. Die Demo startet im Projektkalender mit KW 02 bis KW 
 
 ## Abnahme
 
-Browserprüfung folgt nach der ersten Bereitstellung. Die JavaScript-Dateien wurden syntaktisch geprüft.
+Am 03.12.2026 auf der [öffentlichen GitHub-Pages-Demo](https://tim2412x.github.io/drs-demo/) im Browser geprüft.
+
+| Ablauf | Beobachtung |
+| --- | --- |
+| Anfrage bis Auftrag | Lyra erfasst, Lastenheft und Arbeitspaket bearbeitet, Entwurf bestätigt, Versand und Annahme separat erfasst. Das bearbeitete Arbeitspaket erscheint einmal im Whiteboard. Die Testbuchung mit 11 h in KW 05 wechselte von vorläufig zu bestätigt. Die Konstruktion blieb dabei bei insgesamt 39 h statt einer Doppelzählung. |
+| Aufgabenübernahme | Nina Keller übernahm die Greifer-Schnittstelle und setzte sie auf „In Bearbeitung“. Person und Status waren im Atlas-Projekt und nach Neuladen sichtbar. |
+| Kalender und Konflikt | KW 07 Montage mit 36 bestätigten und 16 vorläufigen Stunden bei 40 h Kapazität. KW 03 mit zwei parallelen Projekten und 32 von 80 h in der Konstruktion. KW 13 frei. Ausblenden der vorläufigen Planung ließ die 36 bestätigten Stunden stehen. |
+| Gremienbeschluss | KW 08 zeigte bei Sven Adler zwei bestätigte Einsätze mit insgesamt 48 von 40 h. Für KW 09 standen 24 h zur Verfügung. Nach der bestätigten Umplanung zeigte KW 08 wieder 24 von 40 h ohne Konflikthinweis. Gremium und eintragende Person erschienen getrennt im Verlauf. |
+| Freigaben und Reset | Die 12.000 € Mehrkosten für Atlas waren bei 7.500 € Freigaberahmen rot. Die Geschäftsführung bestätigte die Budgetentscheidung. Die Fachverantwortung gab den Prüfablauf von Vega frei. Der Reset stellte Projektliste, Startrolle und Ausgangsplanung wieder her. |
+| Tablet | Bei simulierten 820 × 1180 px ließen sich Navigation, Kalenderzellen und Whiteboard bedienen. Die Zeitleiste und das Whiteboard scrollten in ihrer jeweiligen Ansicht. |
+
+Die JavaScript-Dateien wurden syntaktisch geprüft. Bei den geprüften Abläufen sind keine offenen Fehler bekannt. Die Demo arbeitet mit einem festen Zwölfwochen-Zeitraum. Rollen, Angebotsversand und KI-Entwurf sind Simulationen.
 
 ## Block 2
 

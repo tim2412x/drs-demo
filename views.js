@@ -36,7 +36,7 @@ function axis() {
     left += count;
     return `<div class="cell month" style="grid-column:${start}/span ${count}">${name}</div>`;
   }).join('')}</div>
-  <div class="timeline-row weeks"><div class="label">Projekt / Kunde</div>${weeks.map((week) => `<div class="cell week"><span>${kw(week.index)}</span><small>${week.label}</small></div>`).join('')}</div>`;
+  <div class="timeline-row weeks"><div class="label">Projekt / Kunde</div>${weeks.map((week) => `<div class="cell week" title="${week.label}"><span>${kw(week.index)}</span><small>${week.label.split("–")[0]}</small></div>`).join('')}</div>`;
 }
 
 function phaseRow(p, showTentative) {

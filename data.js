@@ -73,6 +73,7 @@ export const seed = {
     { id: 'd1', project: 'p3', kind: 'budget', title: 'Mehrkosten für Steuerung freigeben', detail: 'Ein Ersatzlieferant bietet eine kompatible Steuerung mit 12.000 € Mehrkosten an. Für Atlas sind 7.500 € als Freigaberahmen hinterlegt.', amount: 12000, status: 'open' },
     { id: 'd2', project: 'p2', kind: 'customer', title: 'Änderung des Kundentermins prüfen', detail: 'Im Fall einer fehlenden Endprüfung steht ein späterer Kundentermin zur Entscheidung.', proposedDue: '2027-03-12', status: 'open' },
     { id: 'd3', project: 'p2', kind: 'technical', task: 't7', title: 'Prüfablauf fachlich freigeben', detail: 'Der Prüfumfang für die drei Baugrößen liegt zur Prüfung durch die Fachverantwortung Konstruktion vor.', status: 'open' },
+    { id: 'd4', project: 'p1', kind: 'budget', title: 'Montagevorrichtung beauftragen', detail: 'Eine Montagevorrichtung kostet zusätzlich 2.000 €. Die Mehrkosten liegen innerhalb des Freigaberahmens von Orion.', amount: 2000, status: 'open' },
   ],
   history: [],
   role: 'project',
@@ -121,7 +122,7 @@ export const inquiry = {
 };
 
 export const draftPackages = [
-  { title: 'Verpackungskonzept ausarbeiten', person: 'nina', stage: 4, week: 3, hours: 14, result: 'Freigegebene Zeichnung der Formatteile und der Übergabepunkte.' },
+  { title: 'Verpackungskonzept ausarbeiten', person: 'nina', stage: 4, week: 4, hours: 14, result: 'Freigegebene Zeichnung der Formatteile und der Übergabepunkte.' },
   { title: 'Formatteile und Antriebe beschaffen', person: 'jule', stage: 5, week: 5, hours: 10, result: 'Bestätigte Bestellungen mit Lieferterminen.' },
   { title: 'Anlage montieren und Taktzeit prüfen', person: 'paul', stage: 6, week: 8, hours: 18, result: 'Prüfprotokoll mit Taktzeit und Dauer des Formatwechsels.' },
   { title: 'Verpackungsanlage beim Kunden einrichten', person: 'lina', stage: 7, week: 10, hours: 16, result: 'Vor-Ort-Abnahme und Einweisung für beide Formate.' },
