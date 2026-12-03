@@ -1,5 +1,5 @@
-import { areas, people, seed, weeks } from './data.js?v=2';
-import { workflows } from './process-data.js?v=2';
+import { areas, people, seed, weeks } from './data.js?v=4';
+import { workflows } from './process-data.js?v=4';
 
 export const storageKey = 'drs-demo-v2';
 const legacyKey = 'drs-demo-v1';
@@ -8,7 +8,7 @@ export const project = (state, id) => state.projects.find((item) => item.id === 
 export const areaOf = (id) => areas.find((item) => item.id === id || item.name === id);
 export const areaForPerson = (id) => areaOf(person(id)?.area);
 export const membersOf = (area) => people.filter((item) => item.area === area);
-export const isConfirmed = (state, booking) => project(state, booking.project)?.contract === 'confirmed';
+export const isConfirmed = (state, booking) => !booking.project || project(state, booking.project)?.contract === 'confirmed';
 export const nextId = () => globalThis.crypto.randomUUID();
 
 export function userRoles(state, id) {
@@ -44,16 +44,36 @@ function migrate(previous) {
   return fresh;
 }
 
+function upgradeDemo(state) {
+  if (state.revision === 4) return state;
+  const sample = seed.projects.find((item) => item.id === 'biopack');
+  if (!project(state, sample.id)) state.projects.push(structuredClone(sample));
+  const baseline = new Map(seed.bookings.filter((item) => item.id.startsWith('work-')).map((item) => [item.id, item]));
+  state.bookings = state.bookings.map((item) => {
+    const current = baseline.get(item.id);
+    return current ? { ...item, project: current.project, label: current.label } : item;
+  });
+  state.revision = 4;
+  return state;
+}
+
+export function projectTeam(state, p) {
+  const members = new Set([p.owner]);
+  for (const task of state.tasks.filter((item) => item.project === p.id && item.owner)) members.add(task.owner);
+  for (const booking of state.bookings.filter((item) => item.project === p.id)) members.add(booking.person);
+  return [...members].filter((id) => person(id));
+}
+
 export function loadState() {
   try {
     const saved = readStored(storageKey);
     if (saved?.organization && Array.isArray(saved.projects) && Array.isArray(saved.bookings) && Array.isArray(saved.tasks) && Array.isArray(saved.decisions) && Array.isArray(saved.history) && person(saved.actor)) {
       if (!userRoles(saved, saved.actor).includes(saved.role)) saved.role = 'employee';
-      return saved;
+      return upgradeDemo(saved);
     }
-    return migrate(readStored(legacyKey));
+    return upgradeDemo(migrate(readStored(legacyKey)));
   } catch {
-    return structuredClone(seed);
+    return upgradeDemo(structuredClone(seed));
   }
 }
 

@@ -1,12 +1,14 @@
-import { areas, statuses, weeks } from './data.js?v=2';
-import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=2';
-import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=3';
-import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=2';
+import { biopackId } from './biopack-data.js?v=4';
+import { areas, statuses, weeks } from './data.js?v=4';
+import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=4';
+import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=4';
+import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=4';
 
 const nav = [
   ['dashboard', 'Dashboard', 'dashboard'],
   ['kalender', 'Projektkalender', 'calendar'],
   ['projekte', 'Projekte', 'folder'],
+  ['archiv', 'Projektarchiv', 'folder'],
   ['whiteboard', 'Whiteboard', 'board'],
   ['organisation', 'Organisation', 'people'],
   ['entscheidungen', 'Entscheidungen', 'decision'],
@@ -95,7 +97,7 @@ export function calendar(state, prefs) {
     : done ? 'Der Einsatz liegt wieder in KW 09. Der Verlauf zeigt, wer die Umplanung begründet und bestätigt hat.'
       : 'Ziehe den Vega-Einsatz probeweise vor, um einen Ressourcenkonflikt zwischen zwei Aufträgen zu erzeugen.';
   const heading = (label, note = '') => `<div class="capacity-heading"><h2>${label}</h2><span>${note}</span></div>`;
-  const visible = (type) => state.projects.filter((p) => p.type === type).map((p) => phaseRow(p, showTentative)).join('');
+  const visible = (type) => state.projects.filter((p) => p.type === type).sort((a, b) => Number(b.id === biopackId) - Number(a.id === biopackId)).map((p) => phaseRow(p, showTentative)).join('');
   const phaseRows = (prefs.calendarType !== 'internal' ? heading('Externe Projekte') + visible('external') : '') +
     (prefs.calendarType !== 'external' ? heading('Interne Projekte') + visible('internal') : '');
   return hero('Projektkalender', 'Projektphasen und verfügbare Kapazität über zwölf Kalenderwochen.', button('Auslastungsdashboard', 'go-dashboard') + (state.role === 'project' ? newRequest() : '')) +
@@ -137,7 +139,7 @@ function taskList(state, items) {
 export function dashboard(state, prefs) {
   const active = state.decisions.filter((item) => item.status === 'open');
   const tasks = state.tasks.filter((item) => item.status !== 'Abgeschlossen' && (item.owner === state.actor || canClaimTask(state, item)));
-  return hero('Dashboard', 'Auslastung, Aufgaben und Entscheidungen im Überblick.', button('Projektkalender öffnen', 'go-calendar')) +
+  return hero('Dashboard', 'Auslastung, Aufgaben und Entscheidungen im Überblick.', button('Projektkalender öffnen', 'go-calendar') + button('BioPack-Vorführprojekt öffnen', 'go-project', actionAttrs(biopackId), 'primary')) +
     `<div class="kpis">${kpi('Deine offenen Aufgaben', tasks.length, 'board', '', 'go-board')}${kpi('Offene Entscheidungen', active.length + confirmedIssues(state).length, 'decision', 'yellow', 'go-decisions')}${kpi('Interne Projekte', state.projects.filter((p) => p.type === 'internal').length, 'folder', 'green', 'go-projects')}</div>
     ${capacityDashboard(state, prefs)}
     <div class="cols dashboard-work"><div class="stack">${guidePanel(state)}${panel('Deine Aufgaben', taskList(state, tasks), button('Whiteboard', 'go-board'))}
@@ -149,17 +151,16 @@ export function projectsView(state) {
   const groups = [['external', 'Externe Kundenprojekte'], ['internal', 'Interne Projekte']];
   return hero('Projekte', 'Kundenaufträge und interne Vorhaben haben jeweils eine benannte Projektverantwortung.',
     state.role === 'project' ? newRequest() + button('Internes Projekt anlegen', 'new-internal') : '') + businessLegend() +
-    groups.map(([type, heading]) => `<section class="project-group"><h2>${heading}</h2><div class="cards">${state.projects.filter((p) => p.type === type).map((p) => `<a class="project-card ${projectAccent(p)}" href="#projekt/${p.id}">
-    <div class="tags">${projectBadge(p)}${p.type === 'internal' ? badge('Interner Auftrag', 'green') : badgeContract(p)}</div><h3>${esc(p.name)}</h3><small>${esc(p.client)}</small><p class="muted">${esc(p.goal)}</p>
-    <div class="meta"><span class="meta">${avatar(p.owner)}<small>Projektverantwortung · ${person(p.owner).name}</small></span><small>${stepsFor(p)[p.stage].title} · ${date(p.due)}</small></div></a>`).join('')}</div></section>`).join('');
+    groups.map(([type, heading]) => `<section class="project-group"><h2>${heading}</h2><div class="cards">${state.projects.filter((p) => p.type === type).sort((a, b) => Number(b.id === biopackId) - Number(a.id === biopackId)).map((p) => `<a class="project-card ${projectAccent(p)}" href="#projekt/${p.id}">
+    <div class="tags">${projectBadge(p)}${p.completed ? badge('Abgeschlossen', 'green') : p.type === 'internal' ? badge('Interner Auftrag', 'green') : badgeContract(p)}</div><h3>${esc(p.name)}</h3><small>${esc(p.client)}</small><p class="muted">${esc(p.goal)}</p>
+    <div class="meta"><span class="meta">${avatar(p.owner)}<small>${p.id === biopackId && p.contract !== 'confirmed' ? 'Vertrieb' : 'Projektverantwortung'} · ${person(p.owner).name}</small></span><small>${stepsFor(p)[p.stage].title} · ${date(p.due)}</small></div></a>`).join('')}</div></section>`).join('');
 }
 
 export function projectView(state, p) {
   const manage = ownsProject(state, p);
   const steps = stepsFor(p);
-  const booked = state.bookings.filter((item) => item.project === p.id);
   const tasks = state.tasks.filter((task) => task.project === p.id);
-  const team = [...new Set([p.owner, ...booked.map((item) => item.person), ...tasks.map((item) => item.owner).filter(Boolean)])];
+  const team = projectTeam(state, p);
   const steering = p.contract === 'inquiry' ? button(icon('sparkle') + ' Lastenheft entwerfen', 'draft', actionAttrs(p.id), 'primary')
     : p.contract === 'draft' ? button('Angebot vorbereiten', 'offer', actionAttrs(p.id), 'primary')
       : p.contract === 'sent' ? button('Angebotsannahme erfassen', 'accept', actionAttrs(p.id), 'primary')

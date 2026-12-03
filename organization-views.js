@@ -1,7 +1,7 @@
-import { areas, people, roles, weeks } from './data.js?v=2';
-import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=2';
-import { workflows } from './process-data.js?v=2';
-import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=2';
+import { areas, people, roles, weeks } from './data.js?v=4';
+import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=4';
+import { workflows } from './process-data.js?v=4';
+import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=4';
 
 const startWeek = 5;
 const colors = { mechanical: 'Maschinenbau', cabinet: 'Schaltschrankbau', software: 'Software' };
@@ -20,7 +20,7 @@ export function organizationView(state) {
   const external = state.projects.filter((p) => p.type === 'external');
   const internal = state.projects.filter((p) => p.type === 'internal');
   const editable = state.role === 'executive';
-  const projectList = (items) => `<div class="list">${items.map((p) => `<div class="list-item"><div>${projectLink(p)}<small>Projektverantwortung · ${person(p.owner).name}</small></div>${editable ? button('Ändern', 'edit-project-owner', actionAttrs(p.id)) : ''}</div>`).join('')}</div>`;
+  const projectList = (items) => `<div class="list">${items.map((p) => `<div class="list-item"><div>${projectLink(p)}<small>${p.id === 'biopack' && p.contract !== 'confirmed' ? 'Anfrage · Vertrieb' : 'Projektverantwortung'} · ${person(p.owner).name}</small></div>${editable && p.id !== 'biopack' ? button('Ändern', 'edit-project-owner', actionAttrs(p.id)) : ''}</div>`).join('')}</div>`;
   return hero('Organisation & Verantwortung', 'Wer ist wofür zuständig und in welchem Rahmen darf die Person entscheiden?', button('Entscheidungsregeln', 'go-guide')) +
     `<section class="org-root"><div class="org-node">${avatar('robin')}<div><h2>Geschäftsführung</h2><p>${textButton('Robin Weber', 'profile', actionAttrs('robin'))} · Strategie, Personal, Freigaberahmen und Ausnahmen</p></div></div></section>
     ${panel('Feste Fachverantwortung', `<div class="org-grid">${areas.map((area) => {
@@ -48,7 +48,7 @@ export function profileDialog(state, id, week = startWeek) {
   const assignments = areas.filter((area) => [state.organization.areas[area.id].lead, state.organization.areas[area.id].deputy].includes(id));
   const led = state.projects.filter((p) => p.owner === id);
   const booking = occupancy(state, week, [id]);
-  const participation = [...new Set(state.bookings.filter((item) => item.person === id).map((item) => item.project))];
+  const participation = [...new Set(state.bookings.filter((item) => item.person === id && item.project).map((item) => item.project))];
   return [member.name, `<div class="meta">${avatar(id)}<strong>${member.job}</strong>${areaBadge(areaForPerson(id))}</div>
   ${details([['Kompetenzen', member.skills], ['Wochenkapazität', member.capacity + ' h'], [kw(week) + ' verplant', booking.hours + ' h'], ['Verfügbar in ' + kw(week), Math.max(0, booking.capacity - booking.hours) + ' h']])}
   <div><h3>Rollen und Mandate</h3><div class="tags">${ids.map((role) => badge(roleLabel(role), role === 'specialist' ? 'yellow' : 'blue')).join('')}${state.organization.committee.includes(id) ? badge('Koordinationsgremium', 'yellow') : ''}</div></div>
@@ -107,29 +107,39 @@ export function partnerDialog(state, week) {
       : button('Zu ' + authority.name + ' wechseln', 'pick-role', `data-id="${authority.id}" data-role="project" data-partner-week="${week}"`))];
 }
 
-function capacityCard(state, area, week, forecast) {
-  const ids = membersOf(area.id).map((member) => member.id);
-  const load = occupancy(state, week, ids, forecast);
+function weekChart(area, series, current, forecast, maximum) {
+  const box = { width: 290, height: 100, left: 28, right: 12, top: 8, bottom: 20 };
+  const x = (index) => box.left + index * (box.width - box.left - box.right) / (weeks.length - 1);
+  const y = (value) => box.height - box.bottom - value * (box.height - box.top - box.bottom) / maximum;
+  const values = series.map((load) => 100 * load.hours / load.capacity);
+  const confirmed = series.map((load) => 100 * load.confirmed / load.capacity);
+  const path = (points) => points.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join(' ');
+  const ticks = [0, 65, 100].map((value) => `<line class="trend-gridline" x1="${box.left}" x2="${x(11)}" y1="${y(value)}" y2="${y(value)}"/><text x="1" y="${y(value) + 3}">${value}%</text>`).join('');
+  const axis = weeks.filter((week) => [0, 3, 7, 11].includes(week.index)).map((week) => `<text x="${x(week.index)}" y="95" text-anchor="middle">${String(week.number).padStart(2, '0')}</text>`).join('');
+  return `<svg class="trend-chart" viewBox="0 0 290 100" role="img" aria-label="${area.name} · ${weeks.map((week) => `${kw(week.index)} ${percent(series[week.index])} %`).join(', ')}">
+    <rect class="trend-lowzone" x="${box.left}" y="${y(65)}" width="${x(11) - box.left}" height="${y(0) - y(65)}"/>
+    ${ticks}<line class="trend-current" x1="${x(current)}" x2="${x(current)}" y1="${box.top}" y2="${y(0)}"/>
+    <path class="trend-line" d="${path(confirmed)}"/>
+    ${forecast && series.some((load) => load.tentative) ? `<path class="trend-line forecast" d="${path(values)}"/>` : ''}
+    ${values.map((value, index) => `<circle class="trend-point ${value < 65 ? 'low' : value > 100 ? 'over' : ''} ${index === current ? 'active' : ''}" cx="${x(index)}" cy="${y(value)}" r="${index === current ? 4.6 : 2.8}"><title>${kw(index)} · ${percent(series[index])} % · ${series[index].hours} von ${series[index].capacity} h</title></circle>`).join('')}${axis}</svg>`;
+}
+
+function capacityCard(area, series, week, forecast, maximum) {
+  const load = series[week];
   const signal = loadSignal(load);
-  const projectedOverload = signal.light === 'red' && load.confirmed <= load.capacity;
-  const signalLabel = projectedOverload ? 'Überlast mit Angeboten' : signal.title;
-  const average = Math.round(weeks.reduce((sum, item) => {
-    const data = occupancy(state, item.index, ids, forecast);
-    return sum + data.hours / data.capacity * 100;
-  }, 0) / weeks.length);
+  const signalLabel = signal.light === 'red' && load.confirmed <= load.capacity ? 'Überlast mit Angeboten' : signal.title;
+  const average = Math.round(series.reduce((sum, item) => sum + item.hours / item.capacity * 100, 0) / weeks.length);
   const ratio = percent(load);
-  const fill = Math.min(100, 100 * load.hours / load.capacity);
-  const solid = Math.min(fill, 100 * load.confirmed / load.capacity);
   const free = load.capacity - load.hours;
+  const low = series.map((data, index) => data.hours * 100 < data.capacity * 65 ? kw(index).slice(3) : '').filter(Boolean);
   return `<article class="capacity-card ${area.color}">
-    <div class="capacity-name">${areaBadge(area)}<small>${ids.length} Personen</small></div>
-    <div class="capacity-signal">${light(signal)} <strong>${signalLabel}</strong></div>
+    <div class="capacity-name">${areaBadge(area)}<small>${membersOf(area.id).length} Personen</small></div>
+    ${weekChart(area, series, week, forecast, maximum)}
+    <div class="capacity-signal">${light(signal)} <strong>${kw(week)} · ${signalLabel}</strong></div>
     <div class="capacity-number"><strong>${ratio} %</strong><small>${load.hours} von ${load.capacity} h${forecast && load.tentative ? ' · ' + load.tentative + ' h vorläufig' : ''}</small></div>
-    <div class="capacity-meter" aria-label="${load.confirmed} h bestätigt, ${forecast ? load.tentative : 0} h vorläufig, Bereichsdurchschnitt ${average} Prozent">
-      <span class="meter-solid" style="width:${solid}%"></span><span class="meter-tentative" style="width:${fill - solid}%"></span><span class="meter-average" style="left:${Math.min(99, average)}%" title="Ø ${average} %"></span>
-    </div>
     <div class="capacity-foot"><small>Ø ${average} % · ${diffLabel(ratio - average)} · ${free >= 0 ? free + ' h frei' : -free + ' h überbucht'}</small>
-    ${textButton('Einsätze', 'cell', `data-id="${area.id}" data-week="${week}"`)}</div></article>`;
+    ${textButton('Personen & Einsätze', 'cell', `data-id="${area.id}" data-week="${week}"`)}</div>
+    <div class="trend-low-label"><span>Unter 65 %</span> ${low.length ? 'KW ' + low.join(', ') : 'In keiner Woche'}</div></article>`;
 }
 
 export function capacityDashboard(state, prefs) {
@@ -138,16 +148,19 @@ export function capacityDashboard(state, prefs) {
   const load = occupancy(state, week, operations, forecast);
   const partner = partnerCandidate(state, week);
   const scheduled = state.bookings.find((item) => item.id === 'partner-extra-' + week);
+  const seriesByArea = areas.map((area) => {
+    const ids = membersOf(area.id).map((member) => member.id);
+    return { area, series: weeks.map((item) => occupancy(state, item.index, ids, forecast)) };
+  });
+  const maximum = Math.max(120, Math.ceil(Math.max(...seriesByArea.flatMap(({ series }) => series.map((item) => 100 * item.hours / item.capacity))) / 20) * 20);
   const selector = `<label class="field">Kalenderwoche<select data-field="dashboardWeek">${weeks.map((item) => option(item.index, kw(item.index) + ' · ' + item.label, week)).join('')}</select></label>`;
   return panel('Auslastung nach Fachbereich', `
     <div class="capacity-overview"><div>
-      <strong>${percent(load)} % Gesamtplanung</strong><small>${load.hours} von ${load.capacity} h verplant · Ø basiert auf zwölf Kalenderwochen</small></div>
+      <strong>${kw(week)} · ${percent(load)} % Gesamtplanung</strong><small>${load.hours} von ${load.capacity} h verplant</small></div>
       <label class="switch"><input type="checkbox" data-field="tentative" ${forecast ? 'checked' : ''}> Vorläufige Planung</label></div>
-    <div class="capacity-grid">${areas.map((area) => capacityCard(state, area, week, forecast)).join('')}</div>
-    <div class="legend"><span>${light({ light: 'yellow', title: 'Gelb' })} Unter 65 % · Unter Ziel</span>
-      <span>${light({ light: 'green', title: 'Grün' })} 65–90 % · Im Zielbereich</span>
-      <span>${light({ light: 'yellow', title: 'Gelb' })} Über 90–100 % · Wenig Puffer</span>
-      <span>${light({ light: 'red', title: 'Rot' })} Über 100 % · Überlast</span><span>Strich im Balken = Bereichs-Ø</span></div>
+    <div class="trend-weeks" role="group" aria-label="Woche in allen Diagrammen hervorheben">${weeks.map((item) => button(kw(item.index), 'capacity-week', `data-week="${item.index}" aria-pressed="${item.index === week}"`, item.index === week ? 'primary' : '')).join('')}</div>
+    <div class="legend trend-legend"><span>Gelbe Zone · unter 65 %</span><span>Zielbereich 65–90 %</span><span>Über 100 % · Überlast</span><span>Durchgezogen: bestätigt · gestrichelt: inklusive Angebote</span></div>
+    <div class="capacity-grid">${seriesByArea.map(({ area, series }) => capacityCard(area, series, week, forecast, maximum)).join('')}</div>
     ${partner ? `<div class="capacity-partner"><div><strong>Freie Kapazität für Partnerauftrag</strong><p>Schaltschrankbau liegt unter dem Zielkorridor. ${partner.person.name} könnte ${partner.hours} h beim Partner übernehmen.</p></div>
       ${button('Einsatzvorschlag prüfen', 'partner', `data-week="${week}"`, 'primary')}</div>` : scheduled ? `<div class="capacity-partner"><div><strong>Partnereinsatz eingeplant</strong><p>${person(scheduled.person).name} · ${scheduled.hours} h in ${kw(week)} · ${projectLink(project(state, scheduled.project))}</p></div>
       ${button('Belegung öffnen', 'cell', `data-id="cabinet" data-week="${week}"`)}</div>` : `<div class="capacity-partner"><div><strong>Partneraufträge bei geringer Schaltschrankauslastung</strong><p>Im Beispiel zeigt KW 04 freie Kapazität und einen prüfbaren Einsatzvorschlag.</p></div>

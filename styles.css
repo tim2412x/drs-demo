@@ -335,3 +335,83 @@ fieldset legend { padding: 0 4px; color: var(--muted); font-size: .82rem; font-w
   .capacity-partner, .capacity-overview { align-items: start; flex-wrap: wrap; }
   .org-grid, .people-grid, .process-cards { grid-template-columns: minmax(0, 1fr); }
 }
+.trend-weeks { display: flex; flex-wrap: wrap; gap: 5px; padding: 9px 13px 5px; }
+.trend-weeks .btn { min-height: 31px; font-size: .79rem; padding: 4px 8px; }
+.trend-legend { row-gap: 4px; background: #fff; }
+.trend-legend span:first-child { padding: 2px 6px; border-radius: 4px; background: #fff0c8; color: #674318; }
+.capacity-grid { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.capacity-card { gap: 5px; border-top: 1px solid var(--line); }
+.capacity-card .capacity-name { min-height: 28px; }
+.trend-chart { display: block; width: 100%; aspect-ratio: 2.9; overflow: visible; }
+.trend-chart text { font-size: 8.5px; fill: #415870; }
+.trend-lowzone { fill: #fff4d8; }
+.trend-gridline { stroke: #ccd9e0; stroke-width: .8; }
+.trend-current { stroke: #526e7f; stroke-width: 1.2; stroke-dasharray: 2 2; }
+.trend-line { fill: none; stroke: var(--area-ink); stroke-width: 2; stroke-linejoin: round; }
+.trend-line.forecast { stroke: #b4620c; stroke-dasharray: 4 2; stroke-width: 1.7; }
+.trend-point { fill: var(--area-ink); stroke: white; stroke-width: 1; }
+.trend-point.low { fill: #b86f06; }
+.trend-point.over { fill: #aa2c48; }
+.trend-point.active { stroke: #203d4d; stroke-width: 1.3; }
+.trend-low-label { color: #69501f; font-size: .78rem; min-height: 25px; padding-top: 3px; border-top: 1px solid #f3ead4; }
+.trend-low-label span { font-weight: 720; margin-right: 4px; }
+.capacity-foot > button { white-space: normal; flex: 0 0 auto; max-width: 102px; text-align: right; }
+
+.bio-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+.bio-summary > div { background: white; border: 1px solid var(--line); border-radius: 9px; display: flex; min-height: 76px; flex-direction: column; gap: 4px; padding: 9px 11px; }
+.bio-summary strong { font-size: 1.12rem; letter-spacing: -.025em; color: #1b465a; }
+.bio-summary progress { width: 100%; height: 7px; accent-color: #1c6c89; margin-top: 3px; }
+.bio-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
+.bio-flow { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); align-items: start; gap: 12px; }
+.bio-step-list { align-self: start; display: grid; padding: 6px; }
+.bio-step-group { display: grid; gap: 2px; padding: 4px 0; }
+.bio-step-group + .bio-step-group { border-top: 1px solid var(--line); }
+.bio-step-group h2 { font-size: .74rem; margin: 4px 5px; color: var(--muted); }
+.bio-step-option { display: grid; grid-template-columns: 19px minmax(0, 1fr); gap: 6px; align-items: center; padding: 4px 5px; text-align: left; color: #284859; background: white; border: 1px solid transparent; border-radius: 5px; font-weight: 650; font-size: .78rem; min-height: 29px; }
+.bio-step-option:hover, .bio-step-option.selected { background: #e7f3f8; border-color: #cbe0ea; }
+.bio-step-option small { margin-left: 4px; font-size: .7rem; font-weight: 500; }
+.bio-step-index { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: #ecf1f3; font-size: .68rem; }
+.bio-step-index.done { background: #d7eee6; color: #12624d; }
+.bio-stage { overflow: clip; }
+.bio-stage-header { padding: 13px 15px; background: #f0f7fa; display: grid; gap: 9px; }
+.bio-stage-header h2 { font-size: 1.45rem; line-height: 1.16; }
+.bio-stage-header p { color: #3b5a68; }
+.bio-stage-header .meta { font-size: .83rem; }
+.bio-stage-body { display: grid; gap: 12px; padding: 13px 15px; }
+.bio-stage-body .bio-section, .bio-mail { display: grid; gap: 7px; }
+.bio-mail { background: #f7fafb; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.bio-ai { display: grid; gap: 6px; color: #2d436d; background: #eef4fa; border-left: 3px solid #6d8bc2; border-radius: 6px; padding: 10px 11px; }
+.bio-ai h3 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bio-table-scroll { max-width: 100%; overflow-x: auto; }
+.bio-table { width: 100%; font-size: .83rem; border-collapse: collapse; }
+.bio-table th, .bio-table td { text-align: right; vertical-align: top; border-bottom: 1px solid var(--line); padding: 7px 8px; white-space: nowrap; }
+.bio-table th:first-child { text-align: left; white-space: normal; min-width: 115px; }
+.bio-table thead th { background: #f4f8fa; font-weight: 650; color: #405d6c; }
+.bio-table td small, .bio-table th small { display: block; white-space: normal; font-size: .71rem; color: var(--muted); margin-top: 2px; }
+.bio-table tbody th { font-weight: 650; }
+.bio-chart-block { display: grid; gap: 8px; padding: 12px 14px; }
+.bio-cost-row { display: grid; grid-template-columns: minmax(112px, 1fr) minmax(45px, 1fr) minmax(60px, auto); align-items: center; gap: 6px; font-size: .83rem; }
+.bio-cost-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+.bio-cost-track { border-radius: 4px; height: 9px; background: #e7eef2; overflow: hidden; }
+.bio-cost-track > span { display: block; height: 100%; background: #497c99; border-radius: 4px; }
+.bio-cost-track .actual { background: #1f8d71; }
+.bio-cost-track .over { background: #b74b4d; }
+.bio-cost-track .forecast { background: repeating-linear-gradient(120deg, #856111 0 3px, #dcb661 3px 6px); }
+.archive-search { display: flex; flex-wrap: wrap; gap: 7px; align-items: end; }
+.archive-search .field { flex: 1 1 250px; }
+.archive-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 9px; padding: 0 13px 12px; }
+.archive-grid article { border: 1px solid var(--line); border-radius: 8px; padding: 11px; display: grid; gap: 8px; align-content: start; justify-items: start; }
+.archive-grid article .details { width: 100%; }
+.archive-grid article p { color: var(--muted); font-size: .86rem; }
+@media (max-width: 850px) {
+  .capacity-grid { grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); }
+  .bio-finance { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 630px) {
+  .capacity-grid, .bio-flow { grid-template-columns: minmax(0, 1fr); }
+  .bio-step-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bio-step-group + .bio-step-group { border-top: 0; margin-left: 2px; }
+  .bio-step-option { grid-template-columns: minmax(0, 1fr); padding: 3px; }
+  .bio-step-option small { display: block; margin-left: 0; }
+  .bio-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

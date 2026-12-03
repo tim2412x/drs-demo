@@ -13,6 +13,18 @@ Klickbare Demo für Projektplanung, Zuständigkeiten und operative Selbstorganis
 5. **KI im Prozess.** Unter **Prozesse & KI** oder direkt am Projekt und an der Aufgabe einen Arbeitsschritt öffnen. Beispiel **Bestellung vorbereiten** zeigt Eingabe, KI-Entwurf und menschliche Freigabe. Unter **Führung im Alltag** erklärt die Entscheidungsampel, welche Rolle selbst entscheidet, fachlich abstimmt oder eskaliert.
 6. **Ressourcenkonflikt.** Im Projektkalender den Vega-Einsatz in KW 08 vorziehen. Sven Adler steigt auf 48 von 40 Stunden. Das Koordinationsgremium kann die Verschiebung nach KW 09 begründen und bestätigen. Der Kundentermin bleibt bestehen.
 
+## BioPack-Vorführprojekt
+
+Im Dashboard **BioPack-Vorführprojekt öffnen** anklicken. Die 15 Arbeitsschritte lassen sich einzeln ansehen oder in Reihenfolge bestätigen. Die Demo zeigt die zuständige Person und bietet den Rollenwechsel direkt am Schritt an.
+
+- Eingang der Kunden-E-Mail, automatische Zuordnung an den Vertrieb, technische Vorprüfung, Kundentermin und Lastenheft.
+- Kapazitätsplanung, Vergleich mit zwei dokumentierten Referenzprojekten, Angebotsprüfung, Versand und Auftrag. Die Projektleitung wird bei der Auftragsannahme aus der Ingenieurkonstruktion gewählt. Der Beispielpreis liegt über der fiktiven Geschäftsführungsgrenze von 85.000 €.
+- Konstruktion, Einkauf, Prototyp nach acht Wochen, Schaltschrank und SPS, Werksabnahme mit Zerlegung, Wiederaufbau und Inbetriebnahme beim Kunden.
+- Unter **Kosten, Zeit & Termine** sind Kostenbalken, Zeiten je Projektmitglied und Meilensteine mit Plan- und Ist-Datum sichtbar. Die vorbereiteten Leistungsnachweise werden bei Bestätigung der Arbeitsschritte erfasst. Projektzeiten können zusätzlich manuell gebucht werden.
+- Nach dem Abschluss erscheint BioPack als Projektakte im **Projektarchiv**. Das Archiv ist durchsuchbar und enthält die Unterlagen der fiktiven Vorgängerprojekte.
+
+Die Liniendiagramme im Dashboard haben dieselbe Skala für alle Bereiche. Das Wochenband setzt in allen Diagrammen dieselbe Markierung. **Personen & Einsätze** öffnet die konkrete Belegung und die zugehörigen Buchungen. Die gelbe Fläche markiert weniger als 65 % Auslastung.
+
 ## Lokal starten und aktualisieren
 
 ```sh

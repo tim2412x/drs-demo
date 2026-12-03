@@ -1,8 +1,8 @@
-import { areas, draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=2';
-import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=2';
-import { areaBadge, light } from './organization-views.js?v=3';
-import { taskStep } from './process-data.js?v=2';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=2';
+import { areas, draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=4';
+import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, percent, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=4';
+import { areaBadge, light } from './organization-views.js?v=4';
+import { taskStep } from './process-data.js?v=4';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=4';
 
 const submit = (label) => `<button class="btn primary" type="submit">${label}</button>`;
 const form = (action, body, label, attrs = '') => `<form class="form" data-form="${action}" ${attrs}>${body}<p class="form-error" role="alert" hidden></p><div class="actions">${submit(label)}</div></form>`;
@@ -124,8 +124,12 @@ export function cellDialog(state, key, week, showTentative) {
       ['Verplant / verfügbar', `${load.hours} / ${load.capacity} h`], ['Bestätigt', `${load.confirmed} h`],
       ['Vorläufig', showTentative ? `${load.tentative} h` : 'Ausgeblendet'], ['Frei nach bestätigter Planung', `${Math.max(0, load.capacity - load.confirmed)} h`],
     ]) + (issue ? notice(`<strong>${issue.type === 'conflict' ? 'Bestätigter Engpass' : 'Möglicher Engpass bei Angebotsannahme'}</strong> · ${person(issue.id).name} · ${issue.hours} von ${issue.capacity} h`, issue.type === 'conflict' ? 'red' : 'yellow') : '') +
+    (!individual ? `<h3>Auslastung je Person</h3><div class="list">${ids.map((id) => {
+      const row = occupancy(state, week, [id], showTentative);
+      return `<div class="list-item"><div>${textButton(person(id).name, 'cell', `data-id="${id}" data-week="${week}"`)}<small>${row.hours} / ${row.capacity} h · ${percent(row)} %</small></div>${badge(loadSignal(row).title, loadSignal(row).light)}</div>`;
+    }).join('')}</div>` : '') +
     `<h3>Geplante Einsätze</h3>` +
-    (items.length ? `<div class="list">${items.map((item) => `<article class="list-item"><div>${projectLink(project(state, item.project))}<p>${esc(item.label)} · ${person(item.person).name}</p></div><div class="actions"><strong>${item.hours} h</strong>${isConfirmed(state, item) ? badge('Bestätigt', 'green') : badge('Vorläufig', 'yellow')}</div></article>`).join('')}</div>` : empty('Keine Einsätze eingeplant.')) + buttons];
+    (items.length ? `<div class="list">${items.map((item) => `<article class="list-item"><div>${item.project ? projectLink(project(state, item.project)) : "<strong>Tagesgeschäft</strong>"}<p>${esc(item.label)} · ${person(item.person).name}</p></div><div class="actions"><strong>${item.hours} h</strong>${isConfirmed(state, item) ? badge('Bestätigt', 'green') : badge('Vorläufig', 'yellow')}</div></article>`).join('')}</div>` : empty('Keine Einsätze eingeplant.')) + buttons];
 }
 
 export function simulationDialog(state) {

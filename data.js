@@ -1,4 +1,5 @@
-import { areas, organization, people } from './organization-data.js?v=2';
+import { biopackProject } from './biopack-data.js?v=4';
+import { areas, organization, people } from './organization-data.js?v=4';
 export { areas, people };
 
 export const stages = [
@@ -181,6 +182,16 @@ const workload = {
   admin: [61, 69, 74, 77, 81, 86, 88, 80, 77, 69, 59, 25],
   training: [49, 60, 64, 69, 74, 76, 78, 70, 65, 68, 61, 38],
 };
+const deliveryTeams = {
+  p1: ['lea', 'nina', 'emil', 'paul', 'merve', 'sven', 'jasmin', 'ben', 'jule'],
+  p2: ['mara', 'nina', 'emil', 'paul', 'otto', 'sven', 'lina', 'tobias', 'zoe', 'jule'],
+  p3: ['lea', 'nina', 'finn', 'emil', 'paul', 'jan', 'lina', 'anna', 'eva', 'jule'],
+  sps: ['selin', 'tobias', 'ben', 'noah', 'amina', 'max', 'anna'],
+  code: ['ines', 'lukas', 'zoe', 'omar', 'mira', 'felix', 'lara', 'deniz', 'mia', 'jonas'],
+  standard: ['lea', 'emil', 'selin', 'ines', 'otto', 'alina', 'jasmin'],
+  office: ['alina', 'robin', 'daniel', 'jule', 'pia'],
+  training: ['otto', 'leon', 'sara', 'tom'],
+};
 const streams = {
   cabinet: ['p1', 'p2', 'p3', 'standard'], mechanics: ['p1', 'p2', 'p3', 'standard'],
   plc: ['sps', 'sps', 'sps', 'standard', 'p3'],
@@ -206,12 +217,14 @@ for (const { id: area } of areas) {
       const room = member.capacity - initial.get(member.id);
       const hours = Math.min(room, Math.ceil(remaining / (eligible.length - index)));
       if (hours <= 0) continue;
-      const candidates = streams[area].filter((id) => seed.projects.find((item) => item.id === id).phases.some((phase) => phase.start <= week && week <= phase.end));
-      const pool = candidates.length ? candidates : [area === 'admin' ? 'office' : area === 'training' ? 'training' : 'standard'];
-      const chosen = pool[(week + index + 1) % pool.length];
-      seed.bookings.push(booking('work-' + member.id + '-' + week, chosen, member.id, week, hours, workLabels[area]));
+      const candidates = streams[area].filter((id) => deliveryTeams[id].includes(member.id) &&
+        seed.projects.find((item) => item.id === id).phases.some((phase) => phase.start <= week && week <= phase.end));
+      const chosen = candidates.length ? candidates[(week + index + 1) % candidates.length] : '';
+      seed.bookings.push(booking('work-' + member.id + '-' + week, chosen, member.id, week, hours, chosen ? workLabels[area] : 'Tagesgeschäft · ' + workLabels[area]));
       remaining -= hours;
     }
   });
 }
 
+
+seed.projects.push(biopackProject);

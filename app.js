@@ -1,9 +1,12 @@
-import { draftPackages, people, seed, statuses, weeks } from './data.js?v=2';
-import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=2';
-import { actionAttrs, button, esc, icon, notice } from './ui.js?v=2';
-import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=3';
-import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=3';
-import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=3';
+import { archivedProjects, bioSteps, biopackId } from './biopack-data.js?v=4';
+import { caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, completeCaseStep, projectNumbers, rate, syncCaseBookings } from './biopack-model.js?v=4';
+import { advancementDialog, archiveDialog, archiveDocumentDialog, archiveView, bioView, estimateDialog, timeDialog } from './biopack-views.js?v=4';
+import { draftPackages, people, seed, statuses, weeks } from './data.js?v=4';
+import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=4';
+import { actionAttrs, button, esc, icon, notice } from './ui.js?v=4';
+import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=4';
+import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=4';
+import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=4';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -11,9 +14,9 @@ const toast = document.querySelector('#toast');
 const pageTitles = {
   kalender: 'Projektkalender', dashboard: 'Dashboard', projekte: 'Projekte',
   projekt: 'Projekte', whiteboard: 'Whiteboard', entscheidungen: 'Entscheidungen',
-  organisation: 'Organisation', prozesse: 'Prozesse & KI', fuehrung: 'Führung im Alltag',
+  organisation: 'Organisation', prozesse: 'Prozesse & KI', fuehrung: 'Führung im Alltag', archiv: 'Projektarchiv',
 };
-const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', boardType: '', boardResponsibility: '', calendarType: '', dashboardWeek: 5, mine: false });
+const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', boardType: '', boardResponsibility: '', calendarType: '', dashboardWeek: 5, mine: false, bioStep: null, bioTab: 'flow', archiveQuery: '' });
 let state = loadState();
 let prefs = freshPrefs();
 let toastTimer;
@@ -40,7 +43,7 @@ function render() {
   const p = project(state, id);
   const views = {
     kalender: () => calendar(state, prefs), dashboard: () => dashboard(state, prefs), projekte: () => projectsView(state),
-    projekt: () => p ? projectView(state, p) : projectsView(state), whiteboard: () => whiteboard(state, prefs),
+    projekt: () => p?.id === biopackId ? bioView(state, prefs) : p ? projectView(state, p) : projectsView(state), archiv: () => archiveView(state, prefs), whiteboard: () => whiteboard(state, prefs),
     entscheidungen: () => decisionsView(state), organisation: () => organizationView(state),
     prozesse: () => processesView(), fuehrung: () => guideView(state),
   };
@@ -104,6 +107,48 @@ const clickActions = {
   close: () => dialog.close(),
   'go-calendar': () => go('kalender'),
   'go-dashboard': () => go('dashboard'),
+  'go-archive': () => { prefs.archiveQuery = ''; go('archiv'); },
+  'capacity-week': (node) => {
+    const week = Number(node.dataset.week);
+    if (!weeks[week]) return;
+    prefs.dashboardWeek = week;
+    render();
+    root.querySelector(`[data-action="capacity-week"][data-week="${week}"]`)?.focus({ preventScroll: true });
+  },
+  'bio-select': (node) => {
+    const step = Number(node.dataset.step);
+    if (!bioSteps[step]) return;
+    prefs.bioStep = step;
+    render();
+    root.querySelector(`.bio-step-option[data-step="${step}"]`)?.focus({ preventScroll: true });
+  },
+  'bio-tab': (node) => {
+    if (!['flow', 'finance', 'team'].includes(node.dataset.id)) return;
+    prefs.bioTab = node.dataset.id;
+    render();
+    root.querySelector(`[data-action="bio-tab"][data-id="${node.dataset.id}"]`)?.focus({ preventScroll: true });
+  },
+  'bio-advance': (node) => {
+    const cursor = caseData(state).cursor;
+    if (Number(node.dataset.step) !== cursor || !bioSteps[cursor]) return;
+    if (cursor && (state.actor !== caseActor(state) || state.role !== casePerspective(state, cursor))) return;
+    showDialog(advancementDialog(state));
+  },
+  'bio-edit-estimate': () => {
+    if (caseData(state).cursor === 4 && state.actor === 'daniel' && state.role === 'employee') showDialog(estimateDialog(state));
+  },
+  'bio-log': () => {
+    const cursor = caseData(state).cursor;
+    if (cursor > 0 && cursor < bioSteps.length) showDialog(timeDialog(state));
+  },
+  'archive-item': (node) => {
+    const content = archiveDialog(state, node.dataset.id);
+    if (content) showDialog(content);
+  },
+  'archive-doc': (node) => {
+    const content = archiveDocumentDialog(state, node.dataset.id, Number(node.dataset.step));
+    if (content) showDialog(content);
+  },
   'go-organization': () => go('organisation'),
   'go-guide': () => go('fuehrung'),
   'go-processes': () => go('prozesse'),
@@ -232,6 +277,49 @@ const required = (values) => values.every((value) => typeof value === 'string' &
 const trim = (data, key) => String(data.get(key) || '').trim();
 
 const submitActions = {
+  'archive-search': (form, data) => {
+    prefs.archiveQuery = trim(data, 'query');
+    render();
+    root.querySelector('.archive-search input')?.focus({ preventScroll: true });
+  },
+  'bio-estimate': (form, formData) => {
+    const data = caseData(state);
+    if (data.cursor !== 4 || state.actor !== 'daniel' || state.role !== 'employee') return;
+    const refs = [...new Set(formData.getAll('ref'))].filter((id) => archivedProjects.some((item) => item.id === id));
+    const price = Number(formData.get('price'));
+    if (!refs.length || !Number.isFinite(price) || price <= 0) return 'Wähle mindestens eine Referenz und gib einen Preis ein.';
+    data.refs = refs;
+    data.price = price;
+    syncCaseBookings(state);
+    save('Kalkulation und Kapazitätsvorschau aktualisiert.');
+  },
+  'bio-advance': (form, formData) => {
+    const cursor = caseData(state).cursor;
+    if (cursor !== Number(form.dataset.step)) return;
+    const note = trim(formData, 'note');
+    const brief = trim(formData, 'brief');
+    if (cursor === 5 && !note) return 'Dokumentiere die Freigabe mit einem kurzen Vermerk.';
+    if (cursor === 2 && !brief) return 'Erfasse das bestätigte Lastenheft.';
+    if (!completeCaseStep(state, state.actor, state.role, trim(formData, 'lead'), note)) return 'Wechsle vor der Bestätigung zur zuständigen Perspektive.';
+    if (cursor === 2) caseProject(state).brief = brief;
+    prefs.bioStep = null;
+    save(cursor === 14 ? 'Abschlussakte im Projektarchiv gespeichert.' : 'Schritt abgeschlossen.');
+  },
+  'bio-log': (form, formData) => {
+    const data = caseData(state);
+    if (data.cursor === 0 || data.cursor >= bioSteps.length) return;
+    const step = Number(formData.get('step'));
+    const member = trim(formData, 'member');
+    const when = trim(formData, 'date');
+    const work = Number(formData.get('hours'));
+    const note = trim(formData, 'note');
+    const manages = (data.cursor >= 8 && state.actor === caseLead(state) && state.role === 'project') || (data.cursor < 8 && state.actor === 'daniel');
+    if (step < 1 || step > data.cursor || !Number.isInteger(step) || !caseParticipants(state).includes(member) || (!manages && member !== state.actor) ||
+      !Number.isFinite(work) || work < .25 || work > 12 || !when || !note) return 'Prüfe Person, Zeitraum und Tätigkeit.';
+    data.records.push({ step, person: member, hours: work, date: when, note, amount: Math.round(work * rate(member)) });
+    caseProject(state).actual = projectNumbers(state).actual;
+    save('Projektzeit gespeichert.');
+  },
   'edit-area': (form, data) => {
     if (state.role !== 'executive') return;
     const area = areaOf(form.dataset.id);

@@ -52,3 +52,11 @@ Syntaktische Prüfung und Modell-/Rendering-Checks durchgeführt. Geprüft wurde
 - Internes Projekt und Projektaufgabe angelegt, Aufgabe im zuständigen Mandat übernommen. Bei der Fachprüfung des Ingenieurstandards gab die unabhängige Vertretung den Entwurf frei.
 - Beschaffungsschritt mit KI-Beispiel und menschlicher Freigabe geöffnet. Sieben Prozessansichten, Entscheidungsampel, bisheriger Vega-Konflikt und Reset geprüft.
 - Dashboard und Organisation bei simulierten 820 px ohne horizontalen Seitenüberlauf geprüft.
+
+## BioPack, Projektarchiv und Wochenverlauf
+
+- Sieben Kapazitätslinien mit gemeinsamer Skala, hervorgehobener Kalenderwoche, Unterlastzone bei unter 65 %, markierten Überlastwerten und getrennten Linien für bestätigte Planung und Angebotsvorschau. Die Wochendetails zeigen die einzelnen Personen und ihre Buchungen.
+- Allgemeines Tagesgeschäft zählt zur Auslastung. Bestehende Browserdaten werden so aktualisiert, dass diese Stunden keine fachfremden Personen mehr in Projektteams aufnehmen. Projektmitglieder kommen aus Projektverantwortung, Aufgaben und Projektbuchungen.
+- BioPack führt 15 Arbeitsschritte von einer simulierten E-Mail bis zur archivierten Kundenabnahme vor. Fallzustand, Angebotsauswahl, Zuordnung der Projektleitung, Belegungen, Freigaben, Zeitbuchungen und Abschlussakte bleiben browserlokal gespeichert.
+- Die Angebotskalkulation verwendet dokumentierte Ist-Stunden und Materialkosten früherer Projekte, begründete Faktoren je Arbeitspaket und eine ausgewiesene Reserve. Der Demo-Freigaberahmen beträgt 85.000 €. Die Projektkostenansicht zeigt Budget, Plan bis Projektstand, Ist, erwartete Endkosten, Projektbeitrag und Terminabweichungen.
+- Modellprüfung des vollständigen Ablaufs vom Mail-Eingang bis zum Archiveintrag durchgeführt. Im unveränderten Beispieldurchlauf liegen das Planbudget bei 76.852 €, die Ist-Kosten bei 74.850 € und der Projektbeitrag bei 19.150 €. Der Prototyp ist für den 22.03. geplant und wird im Beispiel am 24.03. aufgebaut.
