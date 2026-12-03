@@ -1,9 +1,9 @@
 import { draftPackages, people, seed, statuses, weeks } from './data.js?v=2';
 import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=2';
 import { actionAttrs, button, esc, icon, notice } from './ui.js?v=2';
-import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=2';
-import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=2';
-import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=2';
+import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=3';
+import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=3';
+import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=3';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');

@@ -43,3 +43,12 @@ Auslastung ergibt sich aus eingesetzten Stunden je Person und Woche. Das Dashboa
 `organization-data.js` enthält Profile und Fachmandate. `process-data.js` enthält die klickbaren Arbeitsprozesse und Beispiele. `organization-views.js` rendert Auslastung, Organisation, Profile und die Prozesshilfe. Die neue Browser-Speicherung ergänzt vorhandene Version-1-Daten um die Thomas-Automation-Struktur. Der Reset lädt den neuen Ausgangsstand.
 
 Syntaktische Prüfung und Modell-/Rendering-Checks durchgeführt. Geprüft wurden Personenzahlen pro Bereich, Mehrfachrollen, interne/externe Projektansichten, Softwareeinsätze in Maschinenbauprojekten, Partnervorschlag sowie der Erhalt des Vega-Konflikts mit 48 von 40 Stunden und der anschließenden Entlastung auf 24 Stunden.
+
+### Browserprüfung der Thomas-Automation-Demo
+
+- Alle sieben Ampeln und der Wechsel zwischen bestätigter und vorläufiger Planung geprüft. Mechanische Fertigung in KW 07 mit 146 bestätigten Stunden bei 160 h Kapazität, mit offener Angebotsplanung 162 h.
+- Partnereinsatz in KW 04 mit 16 h bestätigt. Schaltschrankbau stieg von 29 auf 45 von 120 h. Der Einsatz war in den Buchungsdetails sichtbar.
+- Doppelmandat und bearbeitetes Fachmandat geprüft. Änderungen blieben nach Neuladen sichtbar. Projektarten und Aufgabenfilter funktionierten.
+- Internes Projekt und Projektaufgabe angelegt, Aufgabe im zuständigen Mandat übernommen. Bei der Fachprüfung des Ingenieurstandards gab die unabhängige Vertretung den Entwurf frei.
+- Beschaffungsschritt mit KI-Beispiel und menschlicher Freigabe geöffnet. Sieben Prozessansichten, Entscheidungsampel, bisheriger Vega-Konflikt und Reset geprüft.
+- Dashboard und Organisation bei simulierten 820 px ohne horizontalen Seitenüberlauf geprüft.

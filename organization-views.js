@@ -111,6 +111,8 @@ function capacityCard(state, area, week, forecast) {
   const ids = membersOf(area.id).map((member) => member.id);
   const load = occupancy(state, week, ids, forecast);
   const signal = loadSignal(load);
+  const projectedOverload = signal.light === 'red' && load.confirmed <= load.capacity;
+  const signalLabel = projectedOverload ? 'Überlast mit Angeboten' : signal.title;
   const average = Math.round(weeks.reduce((sum, item) => {
     const data = occupancy(state, item.index, ids, forecast);
     return sum + data.hours / data.capacity * 100;
@@ -121,8 +123,8 @@ function capacityCard(state, area, week, forecast) {
   const free = load.capacity - load.hours;
   return `<article class="capacity-card ${area.color}">
     <div class="capacity-name">${areaBadge(area)}<small>${ids.length} Personen</small></div>
-    <div class="capacity-signal">${light(signal)} <strong>${signal.title}</strong></div>
-    <div class="capacity-number"><strong>${ratio} %</strong><small>${load.hours} von ${load.capacity} h</small></div>
+    <div class="capacity-signal">${light(signal)} <strong>${signalLabel}</strong></div>
+    <div class="capacity-number"><strong>${ratio} %</strong><small>${load.hours} von ${load.capacity} h${forecast && load.tentative ? ' · ' + load.tentative + ' h vorläufig' : ''}</small></div>
     <div class="capacity-meter" aria-label="${load.confirmed} h bestätigt, ${forecast ? load.tentative : 0} h vorläufig, Bereichsdurchschnitt ${average} Prozent">
       <span class="meter-solid" style="width:${solid}%"></span><span class="meter-tentative" style="width:${fill - solid}%"></span><span class="meter-average" style="left:${Math.min(99, average)}%" title="Ø ${average} %"></span>
     </div>
@@ -135,6 +137,7 @@ export function capacityDashboard(state, prefs) {
   const forecast = prefs.showTentative;
   const load = occupancy(state, week, operations, forecast);
   const partner = partnerCandidate(state, week);
+  const scheduled = state.bookings.find((item) => item.id === 'partner-extra-' + week);
   const selector = `<label class="field">Kalenderwoche<select data-field="dashboardWeek">${weeks.map((item) => option(item.index, kw(item.index) + ' · ' + item.label, week)).join('')}</select></label>`;
   return panel('Auslastung nach Fachbereich', `
     <div class="capacity-overview"><div>
@@ -146,7 +149,8 @@ export function capacityDashboard(state, prefs) {
       <span>${light({ light: 'yellow', title: 'Gelb' })} Über 90–100 % · Wenig Puffer</span>
       <span>${light({ light: 'red', title: 'Rot' })} Über 100 % · Überlast</span><span>Strich im Balken = Bereichs-Ø</span></div>
     ${partner ? `<div class="capacity-partner"><div><strong>Freie Kapazität für Partnerauftrag</strong><p>Schaltschrankbau liegt unter dem Zielkorridor. ${partner.person.name} könnte ${partner.hours} h beim Partner übernehmen.</p></div>
-      ${button('Einsatzvorschlag prüfen', 'partner', `data-week="${week}"`, 'primary')}</div>` : `<div class="capacity-partner"><div><strong>Partneraufträge bei geringer Schaltschrankauslastung</strong><p>Im Beispiel zeigt KW 04 freie Kapazität und einen prüfbaren Einsatzvorschlag.</p></div>
+      ${button('Einsatzvorschlag prüfen', 'partner', `data-week="${week}"`, 'primary')}</div>` : scheduled ? `<div class="capacity-partner"><div><strong>Partnereinsatz eingeplant</strong><p>${person(scheduled.person).name} · ${scheduled.hours} h in ${kw(week)} · ${projectLink(project(state, scheduled.project))}</p></div>
+      ${button('Belegung öffnen', 'cell', `data-id="cabinet" data-week="${week}"`)}</div>` : `<div class="capacity-partner"><div><strong>Partneraufträge bei geringer Schaltschrankauslastung</strong><p>Im Beispiel zeigt KW 04 freie Kapazität und einen prüfbaren Einsatzvorschlag.</p></div>
       ${button('KW 04 anzeigen', 'show-partner-week')}</div>`}`, selector, 'capacity-panel');
 }
 

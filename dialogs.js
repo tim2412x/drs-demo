@@ -1,6 +1,6 @@
 import { areas, draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=2';
 import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=2';
-import { areaBadge, light } from './organization-views.js?v=2';
+import { areaBadge, light } from './organization-views.js?v=3';
 import { taskStep } from './process-data.js?v=2';
 import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=2';
 
