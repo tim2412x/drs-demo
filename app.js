@@ -1,10 +1,11 @@
+import { changeTourPrice, freshTour, loadTour, storeTour, tourPages, tourView } from './tour.js?v=5';
 import { archivedProjects, bioSteps, biopackId } from './biopack-data.js?v=4';
 import { caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, completeCaseStep, projectNumbers, rate, syncCaseBookings } from './biopack-model.js?v=4';
 import { advancementDialog, archiveDialog, archiveDocumentDialog, archiveView, bioView, estimateDialog, timeDialog } from './biopack-views.js?v=4';
 import { draftPackages, people, seed, statuses, weeks } from './data.js?v=4';
 import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=4';
 import { actionAttrs, button, esc, icon, notice } from './ui.js?v=4';
-import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=4';
+import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=5';
 import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=4';
 import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=4';
 
@@ -12,12 +13,14 @@ const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
 const toast = document.querySelector('#toast');
 const pageTitles = {
-  kalender: 'Projektkalender', dashboard: 'Dashboard', projekte: 'Projekte',
+  demo: 'Shared Leadership · Kurzführung', kalender: 'Projektkalender', dashboard: 'Dashboard', projekte: 'Projekte',
   projekt: 'Projekte', whiteboard: 'Whiteboard', entscheidungen: 'Entscheidungen',
   organisation: 'Organisation', prozesse: 'Prozesse & KI', fuehrung: 'Führung im Alltag', archiv: 'Projektarchiv',
 };
-const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', boardType: '', boardResponsibility: '', calendarType: '', dashboardWeek: 5, mine: false, bioStep: null, bioTab: 'flow', archiveQuery: '' });
+const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', boardType: '', boardResponsibility: '', calendarType: '', dashboardWeek: 5, dashboardTab: 'auslastung', mine: false, bioStep: null, bioTab: 'flow', archiveQuery: '' });
 let state = loadState();
+let tour = loadTour();
+let tourReturn = tourPages[0];
 let prefs = freshPrefs();
 let toastTimer;
 let dialogSource;
@@ -38,8 +41,14 @@ function showDialog([title, html]) {
 
 function render() {
   const horizontal = root.querySelector('.timeline-scroll')?.scrollLeft || 0;
-  let [route, id] = (location.hash.slice(1) || 'dashboard').split('/');
-  if (!Object.hasOwn(pageTitles, route)) route = 'kalender';
+  let [route, id] = (location.hash.slice(1) || 'demo').split('/');
+  if (!Object.hasOwn(pageTitles, route)) route = 'demo';
+  if (route === 'demo') {
+    document.title = 'Thomas Automation · ' + pageTitles.demo;
+    tourReturn = tourPages.includes(id) || id === 'bilanz' ? id : tourPages[0];
+    root.innerHTML = tourView(tourReturn, tour);
+    return;
+  }
   const p = project(state, id);
   const views = {
     kalender: () => calendar(state, prefs), dashboard: () => dashboard(state, prefs), projekte: () => projectsView(state),
@@ -48,7 +57,7 @@ function render() {
     prozesse: () => processesView(), fuehrung: () => guideView(state),
   };
   document.title = 'Thomas Automation · ' + (route === 'projekt' && p ? p.name : pageTitles[route]);
-  root.innerHTML = layout(state, route, views[route]());
+  root.innerHTML = layout(state, route, views[route](), tourReturn);
   const timeline = root.querySelector('.timeline-scroll');
   if (timeline) timeline.scrollLeft = horizontal;
 }
@@ -89,6 +98,30 @@ function switchRole(id, role) {
 }
 
 const clickActions = {
+  'tour-price': (node) => {
+    changeTourPrice(tour, Number(node.dataset.price));
+    storeTour(tour);
+    render();
+    root.querySelector('[data-action="tour-price"][aria-pressed="true"]')?.focus({ preventScroll: true });
+  },
+  'tour-confirm': (node) => {
+    if (!tourPages.includes(node.dataset.id) || tour.done.includes(node.dataset.id)) return;
+    tour.done.push(node.dataset.id);
+    storeTour(tour);
+    render();
+    root.querySelector('.tour-controls a')?.focus({ preventScroll: true });
+  },
+  'tour-restart': () => {
+    tour = freshTour();
+    storeTour(tour);
+    go('demo/anfrage');
+  },
+  'dashboard-tab': (node) => {
+    if (!['auslastung', 'arbeit', 'ki'].includes(node.dataset.id)) return;
+    prefs.dashboardTab = node.dataset.id;
+    render();
+    root.querySelector('.work-tabs [aria-pressed="true"]')?.focus({ preventScroll: true });
+  },
   role: () => showDialog(rolesDialog(state)),
   'pick-role': (node) => {
     switchRole(node.dataset.id, node.dataset.role);
@@ -536,10 +569,22 @@ document.addEventListener('change', (event) => {
 dialog.addEventListener('close', () => {
   if (!dialog.open && dialogSource?.isConnected) dialogSource.focus();
 });
+function applyProjectShortcut() {
+  const [route, id, section] = location.hash.slice(1).split('/');
+  if (route !== 'projekt' || id !== biopackId || !section) return;
+  if (['team', 'finance'].includes(section)) prefs.bioTab = section;
+  else if (/^\d+$/.test(section) && bioSteps[Number(section)]) {
+    prefs.bioTab = 'flow';
+    prefs.bioStep = Number(section);
+  }
+}
+
 window.addEventListener('hashchange', () => {
   if (dialog.open) dialog.close();
   window.scrollTo(0, 0);
+  applyProjectShortcut();
   render();
+  root.querySelector('.tour-main')?.focus({ preventScroll: true });
 });
 window.addEventListener('storage', (event) => {
   if (event.key !== storageKey && event.key !== null) return;
@@ -547,4 +592,5 @@ window.addEventListener('storage', (event) => {
   if (dialog.open) dialog.close();
   render();
 });
+applyProjectShortcut();
 render();

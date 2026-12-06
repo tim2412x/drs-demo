@@ -4,24 +4,19 @@ import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate,
 import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=4';
 import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=4';
 
-const nav = [
-  ['dashboard', 'Dashboard', 'dashboard'],
-  ['kalender', 'Projektkalender', 'calendar'],
-  ['projekte', 'Projekte', 'folder'],
-  ['archiv', 'Projektarchiv', 'folder'],
-  ['whiteboard', 'Whiteboard', 'board'],
-  ['organisation', 'Organisation', 'people'],
-  ['entscheidungen', 'Entscheidungen', 'decision'],
-  ['prozesse', 'Prozesse & KI', 'sparkle'],
-  ['fuehrung', 'Führung im Alltag', 'info'],
+const navGroups = [
+  ['Planung', [['dashboard', 'Dashboard', 'dashboard'], ['kalender', 'Projektkalender', 'calendar'], ['projekte', 'Projekte', 'folder'], ['whiteboard', 'Whiteboard', 'board']]],
+  ['Verantwortung', [['organisation', 'Organisation', 'people'], ['entscheidungen', 'Entscheidungen', 'decision'], ['fuehrung', 'Führung im Alltag', 'info']]],
+  ['Wissen', [['archiv', 'Projektarchiv', 'folder'], ['prozesse', 'Prozesse & KI', 'sparkle']]],
 ];
 
-export function layout(state, route, body) {
+export function layout(state, route, body, tourReturn = 'anfrage') {
   const who = person(state.actor);
-  const page = nav.find(([key]) => key === route)?.[1] || 'Projekte';
+  const page = navGroups.flatMap(([, items]) => items).find(([key]) => key === route)?.[1] || 'Projekte';
   return `<div class="shell"><aside class="sidebar">
-    <a class="brand" href="#dashboard" aria-label="Thomas Automation · Dashboard"><img src="./favicon.svg" alt=""><div><strong>Thomas Automation</strong><span>Dynamic Responsibility System</span></div></a>
-    <nav class="nav" aria-label="Hauptnavigation">${nav.map(([key, label, glyph]) => `<a href="#${key}" aria-label="${label}" ${page === label ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>
+    <a class="brand" href="#demo" aria-label="Thomas Automation · Zur Kurzführung"><img src="./favicon.svg" alt=""><div><strong>Thomas Automation</strong><span>Dynamic Responsibility System</span></div></a>
+    <nav class="nav" aria-label="Hauptnavigation"><a class="nav-tour" href="#demo/${tourReturn}" title="Zur Kurzführung">${icon('decision')}<span>Zur Kurzführung</span></a>
+    ${navGroups.map(([group, items]) => `<div class="nav-group"><small>${group}</small>${items.map(([key, label, glyph]) => `<a href="#${key}" aria-label="${label}" title="${label}" ${page === label ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</div>`).join('')}</nav>
     <div class="side-bottom"><div class="side-note"><strong>Demo-Arbeitsbereich</strong>Personen und Projektbeispiele sind fiktiv.</div>
     <button data-action="reset" aria-label="Demo zurücksetzen">${icon('reset')}<span>Demo zurücksetzen</span></button></div>
   </aside><div class="workspace"><header class="topbar"><div class="breadcrumb"><span class="root-crumb">Thomas Automation</span>${icon('chevron', 13)}<strong>${page}</strong></div>
@@ -139,12 +134,13 @@ function taskList(state, items) {
 export function dashboard(state, prefs) {
   const active = state.decisions.filter((item) => item.status === 'open');
   const tasks = state.tasks.filter((item) => item.status !== 'Abgeschlossen' && (item.owner === state.actor || canClaimTask(state, item)));
-  return hero('Dashboard', 'Auslastung, Aufgaben und Entscheidungen im Überblick.', button('Projektkalender öffnen', 'go-calendar') + button('BioPack-Vorführprojekt öffnen', 'go-project', actionAttrs(biopackId), 'primary')) +
-    `<div class="kpis">${kpi('Deine offenen Aufgaben', tasks.length, 'board', '', 'go-board')}${kpi('Offene Entscheidungen', active.length + confirmedIssues(state).length, 'decision', 'yellow', 'go-decisions')}${kpi('Interne Projekte', state.projects.filter((p) => p.type === 'internal').length, 'folder', 'green', 'go-projects')}</div>
-    ${capacityDashboard(state, prefs)}
-    <div class="cols dashboard-work"><div class="stack">${guidePanel(state)}${panel('Deine Aufgaben', taskList(state, tasks), button('Whiteboard', 'go-board'))}
-    ${panel('Entscheidungen', decisionList(state, active), button('Alle Entscheidungen', 'go-decisions'))}</div>
-    <div class="stack">${aiPanel()}</div></div>`;
+  const tab = prefs.dashboardTab;
+  const tabs = [['auslastung', 'Auslastung nach Woche'], ['arbeit', 'Aufgaben & Entscheidungen'], ['ki', 'KI im Arbeitsablauf']];
+  const content = tab === 'arbeit' ? `${guidePanel(state)}<div class="cols dashboard-work"><div>${panel('Deine Aufgaben', taskList(state, tasks), button('Whiteboard', 'go-board'))}</div><div>${panel('Offene Entscheidungen', decisionList(state, active), button('Alle Entscheidungen', 'go-decisions'))}</div></div>`
+    : tab === 'ki' ? aiPanel() : capacityDashboard(state, prefs);
+  return hero('Dashboard', 'Kapazitäten planen und die nächsten Entscheidungen im eigenen Mandat finden.', button('Projektkalender öffnen', 'go-calendar') + button('BioPack-Vorführprojekt öffnen', 'go-project', actionAttrs(biopackId))) +
+    `<div class="work-tabs" role="group" aria-label="Dashboardansicht">${tabs.map(([id, label]) => button(label, 'dashboard-tab', `data-id="${id}" aria-pressed="${tab === id}"`)).join('')}</div>${content}`;
+
 }
 
 export function projectsView(state) {

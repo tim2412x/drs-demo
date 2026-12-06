@@ -60,3 +60,10 @@ Syntaktische Prüfung und Modell-/Rendering-Checks durchgeführt. Geprüft wurde
 - BioPack führt 15 Arbeitsschritte von einer simulierten E-Mail bis zur archivierten Kundenabnahme vor. Fallzustand, Angebotsauswahl, Zuordnung der Projektleitung, Belegungen, Freigaben, Zeitbuchungen und Abschlussakte bleiben browserlokal gespeichert.
 - Die Angebotskalkulation verwendet dokumentierte Ist-Stunden und Materialkosten früherer Projekte, begründete Faktoren je Arbeitspaket und eine ausgewiesene Reserve. Der Demo-Freigaberahmen beträgt 85.000 €. Die Projektkostenansicht zeigt Budget, Plan bis Projektstand, Ist, erwartete Endkosten, Projektbeitrag und Terminabweichungen.
 - Modellprüfung des vollständigen Ablaufs vom Mail-Eingang bis zum Archiveintrag durchgeführt. Im unveränderten Beispieldurchlauf liegen das Planbudget bei 76.852 €, die Ist-Kosten bei 74.850 € und der Projektbeitrag bei 19.150 €. Der Prototyp ist für den 22.03. geplant und wird im Beispiel am 24.03. aufgebaut.
+
+
+## Kurzführung zum Shared-Leadership-Modell
+
+Die Startseite führt über vier Entscheidungen zum Gespräch über den eigenen Betrieb. Die Kurzführung zeigt den Wechsel des Freigaberechts am Angebotspreis, unabhängige Fachprüfung und die Wirkung eines Gremiumsbeschlusses auf zwei Wochen. Die Links führen zum vollständigen Projekt, den Referenzakten, den Mandaten und zur Planung. Die eigene Arbeitsplanung und die wiederholbare Vorführung haben getrennte Zustände.
+
+Modell- und Renderingprüfung für alle Stationen, beide Preiswege, die Wochenlast vor und nach dem Beschluss, das Fazit und die drei Dashboardansichten durchgeführt.

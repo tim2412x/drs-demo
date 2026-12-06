@@ -4,7 +4,19 @@ Klickbare Demo für Projektplanung, Zuständigkeiten und operative Selbstorganis
 
 **[Öffentliche Demo öffnen](https://tim2412x.github.io/drs-demo/)**
 
-## Vorführung
+## Kurzführung für das Beratungsgespräch
+
+Der öffentliche Einstieg öffnet **Wer entscheidet hier?**. Für ein Gespräch von etwa drei Minuten jede Station kurz besprechen und die Entscheidung aus der gezeigten Rolle bestätigen.
+
+1. **Anfrage** – Daniel klärt mit Lea die offenen Punkte und darf den Kundentermin ohne Geschäftsführung vereinbaren.
+2. **Angebot** – Zwischen 82.000 und 94.000 € umschalten. An der fiktiven Grenze von 85.000 € wechselt das Freigaberecht von Daniel zu Robin. Die Kalkulation greift auf die Ist-Daten von Helios und Lumen zurück.
+3. **Konstruktion** – Nina übernimmt die Zeichnung, Lea trägt die Projektverantwortung. Weil Lea zugleich den Ingenieurstandard verantwortet, prüft Emil als unabhängige Vertretung.
+4. **Engpass** – Die Projektleitungen von Orion und Vega finden für Sven zunächst keine gemeinsame Priorität. Der bestätigte Beschluss verschiebt den Vega-Einsatz. Beide Wochen und die Kundenzusage sind sichtbar.
+5. **Fazit** – Die Entscheidungswege besprechen und auf den eigenen Betrieb übertragen. **Neu vorführen** startet den Kurzfall erneut.
+
+Die Kurzführung arbeitet mit wiederholbaren Beispielsituationen. Der ausführliche Arbeitsbereich kann parallel weiterbearbeitet werden. Die drei Dashboardansichten bündeln Auslastung, Aufgaben und Entscheidungen sowie KI im Arbeitsablauf.
+
+## Arbeitsbereich
 
 1. **Auslastung.** Das Dashboard zeigt alle sieben Fachbereiche und ihre Auslastungsampeln. Unter 65 % bedeutet unter Ziel, 65–90 % liegt im Zielbereich, über 90–100 % lässt wenig Puffer, über 100 % bedeutet Überlast. Der Strich im Balken markiert den Durchschnitt des jeweiligen Bereichs über zwölf Wochen. Umschalten zwischen bestätigter Planung und Angebotsvorschau aktualisiert Werte, Ampeln und Durchschnitt.
 2. **Schaltschrankbau.** In KW 04 den Vorschlag für die externe Inbetriebnahme prüfen. Nach dem Wechsel zur verantwortlichen Mara Vogel lässt sich der Partnereinsatz nach Rücksprache bestätigen. Die 16 Stunden erscheinen in Kalender und Dashboard.
