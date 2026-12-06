@@ -67,3 +67,10 @@ Syntaktische Prüfung und Modell-/Rendering-Checks durchgeführt. Geprüft wurde
 Die Startseite führt über vier Entscheidungen zum Gespräch über den eigenen Betrieb. Die Kurzführung zeigt den Wechsel des Freigaberechts am Angebotspreis, unabhängige Fachprüfung und die Wirkung eines Gremiumsbeschlusses auf zwei Wochen. Die Links führen zum vollständigen Projekt, den Referenzakten, den Mandaten und zur Planung. Die eigene Arbeitsplanung und die wiederholbare Vorführung haben getrennte Zustände.
 
 Modell- und Renderingprüfung für alle Stationen, beide Preiswege, die Wochenlast vor und nach dem Beschluss, das Fazit und die drei Dashboardansichten durchgeführt.
+
+
+## Verantwortungsverlauf und Phasenfreigaben
+
+Alle Projektarten öffnen mit Fachbereichszeilen, Phasenachse, Linien für Durchführung und Freigabe, Fortschrittsring und ausgewähltem Ergebnis. BioPack zeigt sämtliche 15 Schritte. Die Detailkarte unterstützt berechtigte Umbesetzung per Drag-and-drop und Auswahlfeld. Freigaben werden mit Rolle, Person, Ausführung, Zeit und Prüfvermerk gespeichert. Fachliche Teilfreigaben liegen vor der abschließenden Phasenfreigabe. Der bisherige Projektstand wird auch ohne nachträglich erfundene Freigabevermerke angezeigt.
+
+Alle Phasen der Bestandsprojekte mit den laufenden Demodaten gerendert. Atlas mit Umbesetzung und unabhängiger Freigabe geprüft. Alle 15 BioPack-Phasen einschließlich fachlicher Teilfreigaben, Auftrag, Nachkalkulation und Abschluss im Modell durchgespielt.

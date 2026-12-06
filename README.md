@@ -16,6 +16,12 @@ Der öffentliche Einstieg öffnet **Wer entscheidet hier?**. Für ein Gespräch 
 
 Die Kurzführung arbeitet mit wiederholbaren Beispielsituationen. Der ausführliche Arbeitsbereich kann parallel weiterbearbeitet werden. Die drei Dashboardansichten bündeln Auslastung, Aufgaben und Entscheidungen sowie KI im Arbeitsablauf.
 
+## Verantwortung im Projekt
+
+Jedes Projekt öffnet mit dem **Verantwortungsverlauf**. Die waagerechte Achse zeigt die Projektphasen, die Zeilen die beteiligten Fachbereiche. Die durchgezogene Linie mit Kreisen verbindet die Personen für die Ausführung. Die gestrichelte Linie mit Rauten zeigt die Freigaben. Über die Pfeile oder die Phasenauswahl lässt sich der gesamte Ablauf durchgehen. Die Detailkarte nennt das erforderliche Ergebnis und den Freigabestand.
+
+Für die Vorführung [BioPack in der Konstruktion](https://tim2412x.github.io/drs-demo/#projekt/biopack/plan/8) oder [Atlas in der laufenden Konstruktion](https://tim2412x.github.io/drs-demo/#projekt/p3/plan/4) öffnen. Unter **Besetzung ändern** lassen sich Personen auf zulässige Positionen ziehen oder per Auswahl zuordnen. In der fälligen Phase das Ergebnis aus der zuständigen Perspektive mit Prüfvermerk bestätigen. Bei Kombination aus Schaltschrank und SPS sind die erforderlichen Teilprüfungen sichtbar. Anschließend lässt sich der Geschäftsprozess in der Projektakte fortsetzen. Bereits signierte Phasen bewahren ihre Besetzung und den Prüfvermerk.
+
 ## Arbeitsbereich
 
 1. **Auslastung.** Das Dashboard zeigt alle sieben Fachbereiche und ihre Auslastungsampeln. Unter 65 % bedeutet unter Ziel, 65–90 % liegt im Zielbereich, über 90–100 % lässt wenig Puffer, über 100 % bedeutet Überlast. Der Strich im Balken markiert den Durchschnitt des jeweiligen Bereichs über zwölf Wochen. Umschalten zwischen bestätigter Planung und Angebotsvorschau aktualisiert Werte, Ampeln und Durchschnitt.
@@ -27,7 +33,7 @@ Die Kurzführung arbeitet mit wiederholbaren Beispielsituationen. Der ausführli
 
 ## BioPack-Vorführprojekt
 
-Im Dashboard **BioPack-Vorführprojekt öffnen** anklicken. Die 15 Arbeitsschritte lassen sich einzeln ansehen oder in Reihenfolge bestätigen. Die Demo zeigt die zuständige Person und bietet den Rollenwechsel direkt am Schritt an.
+Im Dashboard **BioPack-Vorführprojekt öffnen** anklicken und zur **Projektakte** wechseln. Die 15 Arbeitsschritte lassen sich einzeln ansehen oder in Reihenfolge bestätigen. Die Demo zeigt die zuständige Person und bietet den Rollenwechsel direkt am Schritt an.
 
 - Eingang der Kunden-E-Mail, automatische Zuordnung an den Vertrieb, technische Vorprüfung, Kundentermin und Lastenheft.
 - Kapazitätsplanung, Vergleich mit zwei dokumentierten Referenzprojekten, Angebotsprüfung, Versand und Auftrag. Die Projektleitung wird bei der Auftragsannahme aus der Ingenieurkonstruktion gewählt. Der Beispielpreis liegt über der fiktiven Geschäftsführungsgrenze von 85.000 €.
@@ -46,3 +52,5 @@ python3 -m http.server 8000
 Danach [http://localhost:8000](http://localhost:8000/) öffnen. Die Anwendung läuft statisch und speichert Änderungen im Browser. **Demo zurücksetzen** stellt den Ausgangsstand wieder her. KI-Ausgaben sind gekennzeichnete Simulationen. Bestellungen und Kommunikation werden in der Demo vorbereitet und gezeigt. Browserübergreifende Synchronisierung ist für diesen Vorführstand nicht vorgesehen.
 
 GitHub Pages stellt den Ordner **/(root)** auf dem Branch **main** bereit. [Aktueller Entwicklungs- und Abnahmestand](./PROGRESS.md)
+
+Im Auslastungsdashboard stehen die sieben Wochenwerte nebeneinander zur Auswahl. Ein Klick hebt den Verlauf des gewählten Fachbereichs hervor. **Alle sieben Verläufe vergleichen** öffnet die gemeinsame Diagrammansicht.

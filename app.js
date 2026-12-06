@@ -1,13 +1,15 @@
-import { changeTourPrice, freshTour, loadTour, storeTour, tourPages, tourView } from './tour.js?v=5';
-import { archivedProjects, bioSteps, biopackId } from './biopack-data.js?v=4';
-import { caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, completeCaseStep, projectNumbers, rate, syncCaseBookings } from './biopack-model.js?v=4';
-import { advancementDialog, archiveDialog, archiveDocumentDialog, archiveView, bioView, estimateDialog, timeDialog } from './biopack-views.js?v=4';
-import { draftPackages, people, seed, statuses, weeks } from './data.js?v=4';
-import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=4';
-import { actionAttrs, button, esc, icon, notice } from './ui.js?v=4';
-import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=5';
-import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=4';
-import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=4';
+import { canSign, canStaff, currentPhase, editPhase, phasePlan, signPhase } from './phase-plan.js?v=6';
+import { mapHref, phaseSignDialog, phaseView, projectNav } from './phase-view.js?v=6';
+import { changeTourPrice, freshTour, loadTour, storeTour, tourPages, tourView } from './tour.js?v=6';
+import { archivedProjects, bioSteps, biopackId } from './biopack-data.js?v=6';
+import { caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, completeCaseStep, projectNumbers, rate, syncCaseBookings } from './biopack-model.js?v=6';
+import { advancementDialog, archiveDialog, archiveDocumentDialog, archiveView, bioView, estimateDialog, timeDialog } from './biopack-views.js?v=6';
+import { draftPackages, people, seed, statuses, weeks } from './data.js?v=6';
+import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=6';
+import { actionAttrs, button, esc, icon, notice } from './ui.js?v=6';
+import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=6';
+import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=6';
+import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=6';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -17,9 +19,11 @@ const pageTitles = {
   projekt: 'Projekte', whiteboard: 'Whiteboard', entscheidungen: 'Entscheidungen',
   organisation: 'Organisation', prozesse: 'Prozesse & KI', fuehrung: 'Führung im Alltag', archiv: 'Projektarchiv',
 };
-const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', boardType: '', boardResponsibility: '', calendarType: '', dashboardWeek: 5, dashboardTab: 'auslastung', mine: false, bioStep: null, bioTab: 'flow', archiveQuery: '' });
+const freshPrefs = () => ({ showTentative: true, expanded: new Set(), boardProject: '', boardType: '', boardResponsibility: '', calendarType: '', dashboardWeek: 5, capacityArea: 'cabinet', capacityCompare: false, dashboardTab: 'auslastung', mine: false, bioStep: null, bioTab: 'flow', archiveQuery: '' });
 let state = loadState();
 let tour = loadTour();
+let mapEditor = '';
+let dragPerson = null;
 let tourReturn = tourPages[0];
 let prefs = freshPrefs();
 let toastTimer;
@@ -41,7 +45,7 @@ function showDialog([title, html]) {
 
 function render() {
   const horizontal = root.querySelector('.timeline-scroll')?.scrollLeft || 0;
-  let [route, id] = (location.hash.slice(1) || 'demo').split('/');
+  let [route, id, section, selectedPhase] = (location.hash.slice(1) || 'demo').split('/');
   if (!Object.hasOwn(pageTitles, route)) route = 'demo';
   if (route === 'demo') {
     document.title = 'Thomas Automation · ' + pageTitles.demo;
@@ -50,9 +54,18 @@ function render() {
     return;
   }
   const p = project(state, id);
+  function projectPage() {
+    if (!p) return projectsView(state);
+    if (!section || section === 'plan') {
+      const picked = /^\d+$/.test(selectedPhase || '') ? Number(selectedPhase) : undefined;
+      return phaseView(state,p,picked,mapEditor === p.id + '/' + (picked ?? Math.min(currentPhase(state,p),phasePlan(state,p).length-1)));
+    }
+    const nav = projectNav(p,p.id === biopackId && prefs.bioTab !== 'flow' ? prefs.bioTab : 'akte',currentPhase(state,p));
+    return nav + (p.id === biopackId ? bioView(state,prefs) : projectView(state,p));
+  }
   const views = {
     kalender: () => calendar(state, prefs), dashboard: () => dashboard(state, prefs), projekte: () => projectsView(state),
-    projekt: () => p?.id === biopackId ? bioView(state, prefs) : p ? projectView(state, p) : projectsView(state), archiv: () => archiveView(state, prefs), whiteboard: () => whiteboard(state, prefs),
+    projekt: projectPage, archiv: () => archiveView(state, prefs), whiteboard: () => whiteboard(state, prefs),
     entscheidungen: () => decisionsView(state), organisation: () => organizationView(state),
     prozesse: () => processesView(), fuehrung: () => guideView(state),
   };
@@ -97,7 +110,50 @@ function switchRole(id, role) {
   save('Perspektive gewechselt · ' + next.name);
 }
 
+function phaseFrom(node) {
+  const p = project(state,node.dataset.id);
+  const row=p && phasePlan(state,p)[Number(node.dataset.index)];
+  return [p,node.dataset.part ? row?.parts.find(item=>item.part===node.dataset.part) : row];
+}
+
+function readyForTransition(p) {
+  const row = phasePlan(state,p)[currentPhase(state,p)];
+  if (row?.signed) return true;
+  if (row) {
+    if (dialog.open) dialog.close();
+    go(mapHref(p,row.index).slice(1));
+    showToast('Vor dem Phasenwechsel ist die Freigabe für ' + row.title + ' erforderlich.');
+  }
+  return false;
+}
+
+function applyStaff(node,slot,id) {
+  const [p,row] = phaseFrom(node);
+  if (!p || !row || !editPhase(state,p,row,slot,id)) {
+    showToast('Diese Zuordnung passt nicht zum Fachbereich, Mandat oder Freigabestand.');
+    return;
+  }
+  save('Zuordnung für ' + row.title + ' gespeichert.');
+}
+
 const clickActions = {
+  'map-detail': node => {
+    const [p,row] = phaseFrom(node);
+    if (!row) return;
+    go(mapHref(p,row.index).slice(1));
+  },
+  'map-edit': node => {
+    const [p,row] = phaseFrom(node);
+    if (!row || row.past || row.signed) return;
+    const key=p.id+'/'+row.index;
+    mapEditor=mapEditor===key ? '' : key;
+    render();
+    root.querySelector('.map-edit select, .map-edit button, [data-action="map-edit"]')?.focus({preventScroll:true});
+  },
+  'map-sign': node => {
+    const [p,row] = phaseFrom(node);
+    if (canSign(state,row)) showDialog(phaseSignDialog(p,row));
+  },
   'tour-price': (node) => {
     changeTourPrice(tour, Number(node.dataset.price));
     storeTour(tour);
@@ -141,6 +197,17 @@ const clickActions = {
   'go-calendar': () => go('kalender'),
   'go-dashboard': () => go('dashboard'),
   'go-archive': () => { prefs.archiveQuery = ''; go('archiv'); },
+  'capacity-area': node => {
+    if (!areaOf(node.dataset.id)) return;
+    prefs.capacityArea=node.dataset.id;
+    render();
+    root.querySelector('.capacity-picker [aria-pressed="true"]')?.focus({preventScroll:true});
+  },
+  'capacity-compare': () => {
+    prefs.capacityCompare=!prefs.capacityCompare;
+    render();
+    root.querySelector('[data-action="capacity-compare"]')?.focus({preventScroll:true});
+  },
   'capacity-week': (node) => {
     const week = Number(node.dataset.week);
     if (!weeks[week]) return;
@@ -165,7 +232,7 @@ const clickActions = {
     const cursor = caseData(state).cursor;
     if (Number(node.dataset.step) !== cursor || !bioSteps[cursor]) return;
     if (cursor && (state.actor !== caseActor(state) || state.role !== casePerspective(state, cursor))) return;
-    showDialog(advancementDialog(state));
+    if (readyForTransition(caseProject(state))) showDialog(advancementDialog(state));
   },
   'bio-edit-estimate': () => {
     if (caseData(state).cursor === 4 && state.actor === 'daniel' && state.role === 'employee') showDialog(estimateDialog(state));
@@ -195,7 +262,7 @@ const clickActions = {
   'edit-project-owner': (node) => { if (state.role === 'executive' && project(state, node.dataset.id)) showDialog(editProjectOwnerDialog(state, node.dataset.id)); },
   'edit-committee': () => { if (state.role === 'executive') showDialog(editCommitteeDialog(state)); },
   'new-internal': () => { if (state.role === 'project') showDialog(internalDialog()); },
-  'show-partner-week': () => { prefs.dashboardWeek = 2; render(); },
+  'show-partner-week': () => { prefs.capacityArea='cabinet'; prefs.dashboardWeek = 2; render(); },
   partner: (node) => showDialog(partnerDialog(state, Number(node.dataset.week))),
   'go-projects': () => go('projekte'),
   'go-project': (node) => go('projekt/' + node.dataset.id),
@@ -214,7 +281,7 @@ const clickActions = {
   'custom-inquiry': () => { if (state.role === 'project') showDialog(inquiryDialog(true)); },
   draft: (node) => {
     const p = project(state, node.dataset.id);
-    projectAction(p, 'inquiry', () => showDialog(draftDialog(p)));
+    projectAction(p, 'inquiry', () => readyForTransition(p) && showDialog(draftDialog(p)));
   },
   brief: (node) => {
     const p = project(state, node.dataset.id);
@@ -222,15 +289,16 @@ const clickActions = {
   },
   offer: (node) => {
     const p = project(state, node.dataset.id);
-    projectAction(p, 'draft', () => showDialog(offerDialog(state, p)));
+    projectAction(p, 'draft', () => readyForTransition(p) && showDialog(offerDialog(state, p)));
   },
   accept: (node) => {
     const p = project(state, node.dataset.id);
-    projectAction(p, 'sent', () => showDialog(acceptDialog(state, p)));
+    projectAction(p, 'sent', () => readyForTransition(p) && showDialog(acceptDialog(state, p)));
   },
   'confirm-accept': (node) => {
     const p = project(state, node.dataset.id);
     projectAction(p, 'sent', () => {
+      if (!readyForTransition(p)) return;
       p.contract = 'confirmed';
       p.stage = 3;
       p.events.push('Angebot angenommen und Kapazitäten bestätigt');
@@ -240,14 +308,14 @@ const clickActions = {
   stage: (node) => {
     const p = project(state, node.dataset.id);
     projectAction(p, 'confirmed', () => {
-      if (p.stage >= 7) return;
+      if (p.stage >= 7 || !readyForTransition(p)) return;
       showDialog(['Projektphase wechseln', notice('Nächste Phase: ' + stepsFor(p)[p.stage + 1].title) + button('Phase bestätigen', 'confirm-stage', actionAttrs(p.id), 'primary')]);
     });
   },
   'confirm-stage': (node) => {
     const p = project(state, node.dataset.id);
     projectAction(p, 'confirmed', () => {
-      if (p.stage >= 7) return;
+      if (p.stage >= 7 || !readyForTransition(p)) return;
       moveStage(p);
       save('Projektphase aktualisiert.');
     });
@@ -310,6 +378,13 @@ const required = (values) => values.every((value) => typeof value === 'string' &
 const trim = (data, key) => String(data.get(key) || '').trim();
 
 const submitActions = {
+  'map-assign': (form, data) => applyStaff(form,form.dataset.slot,trim(data,'person')),
+  'map-sign': (form,data) => {
+    const [p,row] = phaseFrom(form);
+    if (!p || !row || !signPhase(state,p,row,trim(data,'note'))) return 'Prüfvermerk und Freigaberecht prüfen.';
+    mapEditor='';
+    save('Freigabe dokumentiert · ' + row.title);
+  },
   'archive-search': (form, data) => {
     prefs.archiveQuery = trim(data, 'query');
     render();
@@ -333,6 +408,7 @@ const submitActions = {
     const brief = trim(formData, 'brief');
     if (cursor === 5 && !note) return 'Dokumentiere die Freigabe mit einem kurzen Vermerk.';
     if (cursor === 2 && !brief) return 'Erfasse das bestätigte Lastenheft.';
+    if (!readyForTransition(caseProject(state))) return;
     if (!completeCaseStep(state, state.actor, state.role, trim(formData, 'lead'), note)) return 'Wechsle vor der Bestätigung zur zuständigen Perspektive.';
     if (cursor === 2) caseProject(state).brief = brief;
     prefs.bioStep = null;
@@ -424,7 +500,7 @@ const submitActions = {
   },
   draft: (form, data) => {
     const p = project(state, form.dataset.id);
-    if (!manage(p) || p.contract !== 'inquiry') return;
+    if (!manage(p) || p.contract !== 'inquiry' || !readyForTransition(p)) return;
     const brief = trim(data, 'brief');
     const packages = draftPackages.map(({ stage }, index) => ({
       stage, title: trim(data, 'title-' + index), result: trim(data, 'result-' + index),
@@ -446,7 +522,7 @@ const submitActions = {
   },
   offer: (form, data) => {
     const p = project(state, form.dataset.id);
-    if (!manage(p) || p.contract !== 'draft') return;
+    if (!manage(p) || p.contract !== 'draft' || !readyForTransition(p)) return;
     p.planned = Number(data.get('planned'));
     p.limit = Number(data.get('limit'));
     for (const item of state.bookings.filter((booking) => booking.project === p.id)) {
@@ -538,6 +614,34 @@ document.addEventListener('click', (event) => {
   }
 });
 
+root.addEventListener('dragstart', event => {
+  const chip = event.target.closest('[data-drag-person]');
+  if (!chip || !event.dataTransfer) return;
+  dragPerson = { id:chip.dataset.dragPerson, project:chip.dataset.project };
+  event.dataTransfer.setData('text/plain',dragPerson.id);
+  event.dataTransfer.effectAllowed='move';
+  for (const zone of root.querySelectorAll('[data-drop-slot]')) {
+    const [p,row]=phaseFrom(zone);
+    const allowed=zone.dataset.dropSlot==='worker' ? row?.candidates.some(m=>m.id===dragPerson.id) : row?.reviewers.includes(dragPerson.id);
+    if (allowed && p.id === dragPerson.project && canStaff(state,p) && !row.past && !row.signed) zone.classList.add('map-drop-ok');
+  }
+});
+root.addEventListener('dragover',event=>{
+  if (dragPerson && event.target.closest('.map-drop-ok')) { event.preventDefault(); event.dataTransfer.dropEffect='move'; }
+});
+root.addEventListener('drop',event=>{
+  const zone=event.target.closest('.map-drop-ok');
+  if (zone && dragPerson && zone.dataset.id===dragPerson.project) {
+    event.preventDefault();
+    applyStaff(zone,zone.dataset.dropSlot,dragPerson.id);
+  }
+  dragPerson=null;
+});
+root.addEventListener('dragend',()=>{
+  dragPerson=null;
+  root.querySelectorAll('.map-drop-ok').forEach(zone=>zone.classList.remove('map-drop-ok'));
+});
+
 document.addEventListener('submit', (event) => {
   const { target } = event;
   if (!target.dataset.form) return;
@@ -554,6 +658,11 @@ document.addEventListener('submit', (event) => {
 document.addEventListener('change', (event) => {
   const field = event.target.dataset.field;
   if (!field) return;
+  if (field === 'map-phase') {
+    const p = project(state,event.target.dataset.id);
+    if (p) go(mapHref(p,Number(event.target.value)).slice(1));
+    return;
+  }
   if (field === 'pick-role') {
     if (event.target.value) switchRole(event.target.value, event.target.dataset.role);
     return;

@@ -1,8 +1,9 @@
-import { biopackId } from './biopack-data.js?v=4';
-import { areas, statuses, weeks } from './data.js?v=4';
-import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=4';
-import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=4';
-import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=4';
+import { phaseNotice } from './phase-view.js?v=6';
+import { biopackId } from './biopack-data.js?v=6';
+import { areas, statuses, weeks } from './data.js?v=6';
+import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=6';
+import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=6';
+import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=6';
 
 const navGroups = [
   ['Planung', [['dashboard', 'Dashboard', 'dashboard'], ['kalender', 'Projektkalender', 'calendar'], ['projekte', 'Projekte', 'folder'], ['whiteboard', 'Whiteboard', 'board']]],
@@ -163,8 +164,8 @@ export function projectView(state, p) {
         : p.stage < 7 ? button('Nächste Phase starten', 'stage', actionAttrs(p.id), 'primary') : '';
   const milestones = p.phases.map((entry) => `<div class="list-item"><span>${steps[entry.stage].title}</span>${textButton(kw(entry.start) + (entry.end !== entry.start ? '–' + kw(entry.end) : ''), 'go-calendar')}</div>`).join('');
   return hero(esc(p.name), esc(p.client) + ' · ' + steps[p.stage].title, button('Alle Projekte', 'go-projects')) +
-    `<ol class="panel process" aria-label="Projektphasen">${steps.map((step, index) => `<li class="${index < p.stage ? 'done' : index === p.stage ? 'current' : ''}" ${index === p.stage ? 'aria-current="step"' : ''}><button type="button" class="step-button" data-action="process-step" data-id="${p.workflow}" data-step="${index}" data-project="${p.id}">${step.title} ${icon("sparkle", 12)}</button></li>`).join('')}</ol>
-    <div class="panel project-actions"><div class="meta">${projectBadge(p)}${p.type === "external" ? badgeContract(p) : ""}<span class="muted">Projektverantwortung · ${textButton(person(p.owner).name, "profile", actionAttrs(p.owner))}</span></div>${manage ? steering : ''}</div>
+    phaseNotice(state,p,p.stage) + `<ol class="panel process" aria-label="Projektphasen">${steps.map((step, index) => `<li class="${index < p.stage ? 'done' : index === p.stage ? 'current' : ''}" ${index === p.stage ? 'aria-current="step"' : ''}><button type="button" class="step-button" data-action="process-step" data-id="${p.workflow}" data-step="${index}" data-project="${p.id}">${step.title} ${icon("sparkle", 12)}</button></li>`).join('')}</ol>
+    <div class="panel project-actions"><div class="meta">${projectBadge(p)}${p.type === "external" ? badgeContract(p) : ""}<span class="muted">Projektverantwortung · ${textButton(person(p.owner).name, "profile", actionAttrs(p.owner))}</span></div>${manage ? steering : button('Zur Projektverantwortung wechseln','pick-role',`data-id="${p.owner}" data-role="project"`)}</div>
     <div class="cols"><div class="stack">
     ${panel('Projektauftrag', `<div class="panel-body"><p>${esc(p.goal)}</p></div><div class="panel-body">${details([[p.type === 'internal' ? 'Abschlusstermin' : 'Kundentermin', date(p.due)], ['Planbudget', money(p.planned)], ['Istbudget', money(p.actual)], ['Freigaberahmen für Mehrkosten', money(p.limit)]])}</div><div class="panel-body"><h3>Risiko</h3><p>${esc(p.risk)}</p></div>`)}
     ${panel(p.workflow === 'machine' ? 'Lastenheft' : 'Auftragsgrundlage', `<div class="panel-body"><p class="preserve">${esc(p.brief || 'Das Lastenheft steht noch aus.')}</p></div>`, manage && p.contract !== 'inquiry' ? button('Bearbeiten', 'brief', actionAttrs(p.id)) : '')}

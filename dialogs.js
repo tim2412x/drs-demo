@@ -1,8 +1,8 @@
-import { areas, draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=4';
-import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, percent, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=4';
-import { areaBadge, light } from './organization-views.js?v=4';
-import { taskStep } from './process-data.js?v=4';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=4';
+import { areas, draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=6';
+import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, percent, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=6';
+import { areaBadge, light } from './organization-views.js?v=6';
+import { taskStep } from './process-data.js?v=6';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=6';
 
 const submit = (label) => `<button class="btn primary" type="submit">${label}</button>`;
 const form = (action, body, label, attrs = '') => `<form class="form" data-form="${action}" ${attrs}>${body}<p class="form-error" role="alert" hidden></p><div class="actions">${submit(label)}</div></form>`;

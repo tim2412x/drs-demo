@@ -1,5 +1,5 @@
-import { areas, people, seed, weeks } from './data.js?v=4';
-import { workflows } from './process-data.js?v=4';
+import { areas, people, seed, weeks } from './data.js?v=6';
+import { workflows } from './process-data.js?v=6';
 
 export const storageKey = 'drs-demo-v2';
 const legacyKey = 'drs-demo-v1';
@@ -57,8 +57,13 @@ function upgradeDemo(state) {
   return state;
 }
 
+export function staffedPeople(p) {
+  return [...new Set(Object.values(p.phaseRoles || {}).flatMap(row => [row,...Object.values(row.parts || {})])
+    .flatMap(row=>[row.signed?.worker || row.worker,row.signed?.actor || row.reviewer]).filter(id=>person(id)))];
+}
+
 export function projectTeam(state, p) {
-  const members = new Set([p.owner]);
+  const members = new Set([p.owner,...staffedPeople(p)]);
   for (const task of state.tasks.filter((item) => item.project === p.id && item.owner)) members.add(task.owner);
   for (const booking of state.bookings.filter((item) => item.project === p.id)) members.add(booking.person);
   return [...members].filter((id) => person(id));

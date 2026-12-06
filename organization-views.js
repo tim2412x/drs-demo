@@ -1,7 +1,7 @@
-import { areas, people, roles, weeks } from './data.js?v=4';
-import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=4';
-import { workflows } from './process-data.js?v=4';
-import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=4';
+import { areas, people, roles, weeks } from './data.js?v=6';
+import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=6';
+import { workflows } from './process-data.js?v=6';
+import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=6';
 
 const startWeek = 5;
 const colors = { mechanical: 'Maschinenbau', cabinet: 'Schaltschrankbau', software: 'Software' };
@@ -154,13 +154,20 @@ export function capacityDashboard(state, prefs) {
   });
   const maximum = Math.max(120, Math.ceil(Math.max(...seriesByArea.flatMap(({ series }) => series.map((item) => 100 * item.hours / item.capacity))) / 20) * 20);
   const selector = `<label class="field">Kalenderwoche<select data-field="dashboardWeek">${weeks.map((item) => option(item.index, kw(item.index) + ' · ' + item.label, week)).join('')}</select></label>`;
+  const selected = seriesByArea.find(entry=>entry.area.id === prefs.capacityArea) || seriesByArea[0];
+  const focusChart = `<div class="capacity-focus"><div class="capacity-picker" role="group" aria-label="Fachbereich auswählen">${seriesByArea.map(({area,series})=>{
+    const v=series[week], signal=loadSignal(v);
+    return `<button type="button" class="${area.color}" data-action="capacity-area" data-id="${area.id}" aria-pressed="${area.id===selected.area.id}"><span>${area.short}</span><b>${percent(v)} %</b>${light(signal)}</button>`;
+  }).join('')}</div><div class="capacity-large">${capacityCard(selected.area,selected.series,week,forecast,maximum)}</div></div>`;
+  const compare = button(prefs.capacityCompare ? 'Einzelnen Fachbereich zeigen' : 'Alle sieben Verläufe vergleichen','capacity-compare','aria-pressed="' + Boolean(prefs.capacityCompare) + '"');
   return panel('Auslastung nach Fachbereich', `
     <div class="capacity-overview"><div>
       <strong>${kw(week)} · ${percent(load)} % Gesamtplanung</strong><small>${load.hours} von ${load.capacity} h verplant</small></div>
       <label class="switch"><input type="checkbox" data-field="tentative" ${forecast ? 'checked' : ''}> Vorläufige Planung</label></div>
     <div class="trend-weeks" role="group" aria-label="Woche in allen Diagrammen hervorheben">${weeks.map((item) => button(kw(item.index), 'capacity-week', `data-week="${item.index}" aria-pressed="${item.index === week}"`, item.index === week ? 'primary' : '')).join('')}</div>
     <div class="legend trend-legend"><span>Gelbe Zone · unter 65 %</span><span>Zielbereich 65–90 %</span><span>Über 100 % · Überlast</span><span>Durchgezogen: bestätigt · gestrichelt: inklusive Angebote</span></div>
-    <div class="capacity-grid">${seriesByArea.map(({ area, series }) => capacityCard(area, series, week, forecast, maximum)).join('')}</div>
+    ${prefs.capacityCompare ? `<div class="capacity-grid">${seriesByArea.map(({ area, series }) => capacityCard(area, series, week, forecast, maximum)).join('')}</div>` : focusChart}
+    <div class="capacity-compare">${compare}</div>
     ${partner ? `<div class="capacity-partner"><div><strong>Freie Kapazität für Partnerauftrag</strong><p>Schaltschrankbau liegt unter dem Zielkorridor. ${partner.person.name} könnte ${partner.hours} h beim Partner übernehmen.</p></div>
       ${button('Einsatzvorschlag prüfen', 'partner', `data-week="${week}"`, 'primary')}</div>` : scheduled ? `<div class="capacity-partner"><div><strong>Partnereinsatz eingeplant</strong><p>${person(scheduled.person).name} · ${scheduled.hours} h in ${kw(week)} · ${projectLink(project(state, scheduled.project))}</p></div>
       ${button('Belegung öffnen', 'cell', `data-id="cabinet" data-week="${week}"`)}</div>` : `<div class="capacity-partner"><div><strong>Partneraufträge bei geringer Schaltschrankauslastung</strong><p>Im Beispiel zeigt KW 04 freie Kapazität und einen prüfbaren Einsatzvorschlag.</p></div>

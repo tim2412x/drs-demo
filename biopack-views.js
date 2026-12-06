@@ -1,8 +1,9 @@
-import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=4';
-import { people } from './data.js?v=4';
-import { archive, caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, caseWeek, dateOfStep, makeSchedule, projectNumbers, rate, shippingLimit } from './biopack-model.js?v=4';
-import { areaForPerson, person } from './model.js?v=4';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, hero, icon, money, notice, option, panel, textButton } from './ui.js?v=4';
+import { phaseNotice } from './phase-view.js?v=6';
+import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=6';
+import { people } from './data.js?v=6';
+import { archive, caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, caseWeek, dateOfStep, makeSchedule, projectNumbers, rate, shippingLimit } from './biopack-model.js?v=6';
+import { areaForPerson, person } from './model.js?v=6';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, hero, icon, money, notice, option, panel, textButton } from './ui.js?v=6';
 
 const labels = ['E-Mail-Eingang simulieren', 'Machbarkeit bestätigen', 'Lastenheft bestätigen', 'Kapazitätsplan übernehmen', 'Kalkulation bestätigen', 'Freigabe dokumentieren', 'Angebotsversand vermerken', 'Auftrag erfassen', 'Konstruktion bestätigen', 'Beschaffung bestätigen', 'Prototyp abnehmen', 'Elektrik und SPS bestätigen', 'Werksabnahme und Versand bestätigen', 'Kundenabnahme bestätigen', 'Projekt abschließen'];
 const groups = [{ title: 'Anfrage bis Angebot', from: 0, to: 7 }, { title: 'Auftrag und Umsetzung', from: 7, to: 12 }, { title: 'Übergabe und Abschluss', from: 12, to: 15 }];
@@ -76,8 +77,8 @@ function flow(state, selected) {
     return `<button type="button" class="bio-step-option ${i === selected ? 'selected' : ''}" ${i === selected ? 'aria-current="step"' : ''} data-action="bio-select" data-step="${i}"><span class="bio-step-index ${i < data.cursor ? 'done' : ''}">${i < data.cursor ? icon('check', 12) : i + 1}</span><span>${step.short}<small>${date(step.date).slice(0, 6)}</small></span></button>`;
   }).join('')}</div>`).join('')}</nav>
   <div class="panel bio-stage"><header class="bio-stage-header"><div class="tags">${tag}${badge('Schritt ' + (selected + 1) + ' / ' + bioSteps.length)}</div><h2>${stage.title}</h2><p>${stage.human}</p>
-  <div class="meta"><span><strong>Plantermin</strong> · ${date(stage.date)}</span>${actor ? `<span><strong>Zuständig</strong> · ${person(actor).name}</span>` : ''}${actual.done ? badge('Ist ' + date(actual.done.date) + (actual.delay > 0 ? ' · +' + actual.delay + ' Tage' : ''), actual.delay > 0 ? 'yellow' : 'green') : ''}</div></header>
-  <div class="bio-stage-body">${stageDetails(state, selected, numbers)}
+  <div class="meta"><span><strong>Plantermin</strong> · ${date(stage.date)}</span>${actor ? `<span><strong>Schritt verbuchen</strong> · ${person(actor).name}</span>` : ''}${actual.done ? badge('Ist ' + date(actual.done.date) + (actual.delay > 0 ? ' · +' + actual.delay + ' Tage' : ''), actual.delay > 0 ? 'yellow' : 'green') : ''}</div></header>
+  <div class="bio-stage-body">${phaseNotice(state,caseProject(state),selected)}${stageDetails(state, selected, numbers)}
   <div class="bio-ai"><h3>${icon('sparkle')} KI im Arbeitsschritt ${badge('Simulation')}</h3><p>${stage.ai}</p></div>
   <div class="bio-section"><h3>Ergebnis dieses Schritts</h3><p>${stage.output}</p>${actual.done?.note ? `<small>Vermerk · ${esc(actual.done.note)}</small>` : ''}</div>
   <div class="actions">${selected === data.cursor ? caseActorChoices(state, selected) : data.cursor < bioSteps.length ? button('Zum aktuellen Schritt', 'bio-select', `data-step="${data.cursor}"`) : ''}${selected < bioSteps.length - 1 ? button('Nächsten Schritt ansehen', 'bio-select', `data-step="${selected + 1}"`) : ''}</div>
@@ -127,10 +128,8 @@ export function bioView(state, prefs) {
   const n = projectNumbers(state);
   const selected = prefs.bioStep ?? Math.min(data.cursor, bioSteps.length - 1);
   const tab = prefs.bioTab;
-  const tabs = [['flow', 'Ablauf'], ['finance', 'Kosten, Zeit & Termine'], ['team', 'Projektteam']];
   return hero(esc(p.name), esc(p.client) + ' · Sondermaschinenbau', button('Alle Projekte', 'go-projects') + button('Projektarchiv', 'go-archive')) +
     `<div class="bio-summary"><div><small>Prozessfortschritt</small><strong>${data.cursor} / ${bioSteps.length} Schritte</strong><progress max="${bioSteps.length}" value="${data.cursor}" aria-label="Prozessfortschritt"></progress></div><div><small>Planbudget inkl. Reserve</small><strong>${money(n.budget)}</strong></div><div><small>Ist-Kosten</small><strong>${money(n.actual)}</strong><small>${hours(n.actualHours)} erfasst</small></div><div><small>Projektleitung</small><strong>${data.cursor >= 8 ? person(p.owner).name : 'Ab Auftrag'}</strong><small>${data.cursor < 8 ? 'Anfrage bei Daniel Schwarz' : 'Ingenieurkonstruktion'}</small></div></div>
-    <div class="bio-tabs" role="group" aria-label="BioPack-Ansichten">${tabs.map(([id, label]) => button(label, 'bio-tab', `data-id="${id}" aria-pressed="${tab === id}"`, tab === id ? 'primary' : '')).join('')}</div>
     ${tab === 'finance' ? finances(state) : tab === 'team' ? team(state) : flow(state, selected)}`;
 }
 

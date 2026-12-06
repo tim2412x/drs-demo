@@ -1,7 +1,7 @@
-import { seed } from './data.js?v=4';
-import { bookingOptions, moveBooking, occupancy, person } from './model.js?v=4';
-import { defaultPrice, shippingLimit, workingEstimate } from './biopack-model.js?v=4';
-import { date, icon, money } from './ui.js?v=4';
+import { seed } from './data.js?v=6';
+import { bookingOptions, moveBooking, occupancy, person } from './model.js?v=6';
+import { defaultPrice, shippingLimit, workingEstimate } from './biopack-model.js?v=6';
+import { date, icon, money } from './ui.js?v=6';
 
 const chapters = [
   { id: 'anfrage', label: 'Anfrage', question: 'Wer antwortet dem Kunden?', scope: 'BioPack · Kundenanfrage', color: 'green',
@@ -19,7 +19,7 @@ const chapters = [
     actor: 'emil', mandate: 'Fachliche Vertretung', right: 'Nina wählt die konstruktive Lösung im Lastenheft. Lea verantwortet Budget und Termin. Weil sie das Projekt leitet, übernimmt Emil die unabhängige Fachprüfung.',
     ai: 'Die KI bereitet aus Lastenheft und Ingenieurstandard eine Prüfliste vor. Emil prüft die Zeichnung und zeichnet die Freigabe ab.',
     act: 'Als Emil die Zeichnung freigeben', result: 'Die Fertigung kann nach der geprüften Zeichnung bauen. Emil steht für die Freigabe ein, Lea bleibt für das Projektergebnis verantwortlich.',
-    workspace: 'Rollen und Mandate ansehen', href: '#organisation' },
+    workspace: 'Konstruktion im Verantwortungsverlauf', href: '#projekt/biopack/plan/8' },
   { id: 'engpass', label: 'Engpass', question: 'Wer bekommt Svens Zeit?', scope: 'Parallelaufträge · Orion und Vega', color: 'yellow',
     situation: 'Zwei Projektleitungen brauchen Sven in derselben Woche für die Inbetriebnahme. Sie haben ihre Pläne verglichen und können sich nicht auf eine Priorität einigen.',
     mandate: 'Koordinationsgremium', right: 'Das Gremium darf Einsätze zwischen den Projekten verschieben, solange die zugesagten Kundentermine halten. Eine Terminverschiebung beim Kunden müsste die Geschäftsführung freigeben.',
@@ -147,10 +147,10 @@ function conclusion(tour) {
     ['yellow', 'Einsatz priorisieren', 'Koordinationsgremium', 'Beide Aufträge passen in Svens Kalender. Die Kundenzusagen halten.'],
   ];
   return `<section class="tour-card tour-recap"><div class="tour-recap-lead"><div class="tour-kicker">Entscheidungswege im Beispiel</div><h2>${delegated} von 4</h2><p>Entscheidungen liegen bei Team, Fachverantwortung oder Gremium.</p>
-    <div class="tour-tally" aria-hidden="true">${rows.map(([level]) => `<i class="${level}"></i>`).join('')}</div><small>Beispiel mit einem Angebotspreis von ${money(tour.price)}</small></div>
+    <div class="tour-recap-chart"><span class="tour-donut" style="--pct:${delegated*25}%"><b>${delegated*25} %</b></span><span><b>${delegated} im Betrieb</b><small>${4-delegated} bei der Geschäftsführung</small></span></div><small>Beispiel mit einem Angebotspreis von ${money(tour.price)}</small></div>
     <div class="tour-recap-list">${rows.map(([level, title, who, impact]) => `<div><i class="tour-dot ${level}"></i><div><h3>${title}</h3><span>${who} · ${impact}</span></div></div>`).join('')}</div></section>
     <section class="tour-transfer"><div><div class="tour-kicker">Frage für Ihr Unternehmen</div><h2>Welche dieser Entscheidungen landet heute bei Ihrer Geschäftsführung?</h2></div><button type="button" class="btn" data-action="tour-restart">${icon('reset')} Neu vorführen</button></section>
-    <div class="tour-explore"><a href="#projekt/biopack/0">BioPack von Anfrage bis Abnahme ${arrow()}</a><a href="#projekt/biopack/finance">Projektkosten und Termine ${arrow()}</a><a href="#organisation">Verantwortlichkeiten im Betrieb ${arrow()}</a></div>`;
+    <div class="tour-explore"><a href="#projekt/biopack/0">BioPack von Anfrage bis Abnahme ${arrow()}</a><a href="#projekt/biopack/finance">Projektkosten und Termine ${arrow()}</a><a href="#projekt/biopack/plan/8">Verantwortung im Projektverlauf ${arrow()}</a></div>`;
 }
 
 export function tourView(id, tour) {

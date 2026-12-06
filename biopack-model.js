@@ -1,6 +1,6 @@
-import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=4';
-import { weeks, weekStart } from './data.js?v=4';
-import { addHistory, areaForPerson, occupancy, person, project } from './model.js?v=4';
+import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=6';
+import { weeks, weekStart } from './data.js?v=6';
+import { addHistory, areaForPerson, occupancy, person, project, staffedPeople } from './model.js?v=6';
 
 const day = 86400000;
 export const shippingLimit = 85000;
@@ -96,8 +96,9 @@ export function projectNumbers(state) {
 
 export function caseParticipants(state) {
   const data = caseData(state);
-  if (data.cursor === 0) return [];
-  const team = new Set(['daniel', state.organization.areas.engineering.lead]);
+  const staffed = staffedPeople(caseProject(state));
+  if (data.cursor === 0) return staffed;
+  const team = new Set(['daniel', state.organization.areas.engineering.lead,...staffed]);
   if (data.cursor >= 4) {
     for (const row of workingEstimate(state).rows) team.add(row.person);
     team.add(state.organization.areas.mechanics.lead);
