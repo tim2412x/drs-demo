@@ -18,7 +18,7 @@ Die Kurzführung arbeitet mit wiederholbaren Beispielsituationen. Der ausführli
 
 ## Verantwortung im Projekt
 
-Jedes Projekt öffnet mit dem **Verantwortungsverlauf**. Die waagerechte Achse zeigt die Projektphasen, die Zeilen die beteiligten Fachbereiche. Die durchgezogene Linie mit Kreisen verbindet die Personen für die Ausführung. Die gestrichelte Linie mit Rauten zeigt die Freigaben. Über die Pfeile oder die Phasenauswahl lässt sich der gesamte Ablauf durchgehen. Die Detailkarte nennt das erforderliche Ergebnis und den Freigabestand.
+Jedes Projekt öffnet mit dem **Verantwortungsverlauf**. Die waagerechte Achse zeigt die Projektphasen, die Zeilen die beteiligten Fachbereiche. Die durchgezogene Linie mit Kreisen verbindet die Personen für die Ausführung. Die gestrichelte Linie mit Rauten zeigt die Freigaben. Alle Phasen stehen als auswählbare Karten mit Fachbereich, Ausführung und Freigabe in der Übersicht. Der Verlauf nach Fachbereich lässt sich darunter aufklappen. Die Detailkarte nennt das erforderliche Ergebnis und den Freigabestand.
 
 Für die Vorführung [BioPack in der Konstruktion](https://tim2412x.github.io/drs-demo/#projekt/biopack/plan/8) oder [Atlas in der laufenden Konstruktion](https://tim2412x.github.io/drs-demo/#projekt/p3/plan/4) öffnen. Unter **Besetzung ändern** lassen sich Personen auf zulässige Positionen ziehen oder per Auswahl zuordnen. In der fälligen Phase das Ergebnis aus der zuständigen Perspektive mit Prüfvermerk bestätigen. Bei Kombination aus Schaltschrank und SPS sind die erforderlichen Teilprüfungen sichtbar. Anschließend lässt sich der Geschäftsprozess in der Projektakte fortsetzen. Bereits signierte Phasen bewahren ihre Besetzung und den Prüfvermerk.
 
@@ -33,13 +33,13 @@ Für die Vorführung [BioPack in der Konstruktion](https://tim2412x.github.io/dr
 
 ## BioPack-Vorführprojekt
 
-Im Dashboard **BioPack-Vorführprojekt öffnen** anklicken und zur **Projektakte** wechseln. Die 15 Arbeitsschritte lassen sich einzeln ansehen oder in Reihenfolge bestätigen. Die Demo zeigt die zuständige Person und bietet den Rollenwechsel direkt am Schritt an.
+Im Dashboard **BioPack-Vorführprojekt öffnen** anklicken und zur **Projektakte** wechseln. Die 18 Arbeitsschritte lassen sich einzeln ansehen oder in Reihenfolge bestätigen. Die Demo zeigt die zuständige Person und bietet den Rollenwechsel direkt am Schritt an.
 
 - Eingang der Kunden-E-Mail, automatische Zuordnung an den Vertrieb, technische Vorprüfung, Kundentermin und Lastenheft.
 - Kapazitätsplanung, Vergleich mit zwei dokumentierten Referenzprojekten, Angebotsprüfung, Versand und Auftrag. Die Projektleitung wird bei der Auftragsannahme aus der Ingenieurkonstruktion gewählt. Der Beispielpreis liegt über der fiktiven Geschäftsführungsgrenze von 85.000 €.
-- Konstruktion, Einkauf, Prototyp nach acht Wochen, Schaltschrank und SPS, Werksabnahme mit Zerlegung, Wiederaufbau und Inbetriebnahme beim Kunden.
+- Konstruktion mit Kundenfreigabe, Einkauf, Prototyp und Elektrik/SPS. Auf die Factory Acceptance folgen Abbau und Aufbau, Produktionsanlauf und Abnahme beim Kunden.
 - Unter **Kosten, Zeit & Termine** sind Kostenbalken, Zeiten je Projektmitglied und Meilensteine mit Plan- und Ist-Datum sichtbar. Die vorbereiteten Leistungsnachweise werden bei Bestätigung der Arbeitsschritte erfasst. Projektzeiten können zusätzlich manuell gebucht werden.
-- Nach dem Abschluss erscheint BioPack als Projektakte im **Projektarchiv**. Das Archiv ist durchsuchbar und enthält die Unterlagen der fiktiven Vorgängerprojekte.
+- Nach dem Abschluss erscheint BioPack als Projektakte im **Projektarchiv**. Über **In After Sales übergeben** dokumentiert die Projektleitung die Übergabe. Das Archiv ist durchsuchbar und enthält die Unterlagen der fiktiven Vorgängerprojekte.
 
 Die Liniendiagramme im Dashboard haben dieselbe Skala für alle Bereiche. Das Wochenband setzt in allen Diagrammen dieselbe Markierung. **Personen & Einsätze** öffnet die konkrete Belegung und die zugehörigen Buchungen. Die gelbe Fläche markiert weniger als 65 % Auslastung.
 

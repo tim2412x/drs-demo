@@ -1,6 +1,7 @@
-import { bioSteps, biopackId } from './biopack-data.js?v=6';
-import { caseData, caseLead, shippingLimit } from './biopack-model.js?v=6';
-import { addHistory, membersOf, person, projectTeam, stepsFor } from './model.js?v=6';
+import { deliveryPhases, kindOf, projectTypes } from './project-types.js?v=7';
+import { bioSteps, biopackId } from './biopack-data.js?v=7';
+import { caseData, caseLead, shippingLimit } from './biopack-model.js?v=7';
+import { addHistory, membersOf, person, projectTeam, stepsFor } from './model.js?v=7';
 
 const machine = [
   ['sales','self','Kundenanfrage erfasst'], ['engineering','project','Lastenheft abgestimmt'],
@@ -13,9 +14,9 @@ const bio = [
   ['sales','engineering','Lastenheft mit dem Kunden abgestimmt'], ['sales','self','Kapazität und Lieferfenster geprüft'],
   ['sales','self','Vergleichsprojekte und Kostenansatz geprüft'], ['sales','price','Angebot kaufmännisch freigegeben'],
   ['sales','self','Versand der freigegebenen Angebotsversion'], ['sales','self','Auftrag und Benennung der Projektleitung'],
-  ['engineering','technical','Konstruktionszeichnung nach Ingenieurstandard geprüft'], ['buy','self','Bestellung mit freigegebener Stückliste abgeglichen'],
+  ['engineering','technical','Konstruktionszeichnung nach Ingenieurstandard geprüft'], ['engineering','project','Schriftliche Kundenfreigabe zur Zeichnung dokumentiert'], ['buy','self','Bestellung mit freigegebener Stückliste abgeglichen'],
   ['mechanics','technical','Prototyp aufgebaut und Formatwechsel geprüft'], ['cabinet','technical','Schaltplan und SPS-Testprotokoll geprüft'],
-  ['mechanics','management','Werksabnahme und Transportfreigabe dokumentiert'], ['cabinet','management','Kundenabnahme und Einweisung dokumentiert'],
+  ['mechanics','management','Factory Acceptance und Transportfreigabe dokumentiert'], ['mechanics','project','Abbau und Wiederaufbau protokolliert'], ['plc','technical','Produktionsanlauf mit Durchsatztest dokumentiert'], ['cabinet','management','Kundenabnahme und Einweisung dokumentiert'],
   ['management','management','Nachkalkulation und Abschlussakte vollständig'],
 ];
 const software = [
@@ -56,8 +57,8 @@ function operators(group, state, p, lead) {
 
 function partialChecks(state,p,index,lead,cursor,record) {
   const relevant = projectTeam(state,p).map(id => person(id).area);
-  const extra = p.id === biopackId ? ({11:['plc'],12:['cabinet','plc'],13:['plc']}[index] || [])
-    : p.workflow === 'machine' && index === 6 ? ['cabinet','plc'].filter(area=>relevant.includes(area)) : [];
+  const extra = p.id === biopackId ? ({12:['plc'],13:['cabinet','plc'],14:['plc']}[index] || [])
+    : p.workflow === 'machine' && !deliveryPhases(p) && index === 6 ? ['cabinet','plc'].filter(area=>relevant.includes(area)) : [];
   return extra.map(area=>{
     const candidates=operators(area,state,p,lead);
     const auth=state.organization.areas[area];
@@ -74,8 +75,12 @@ function partialChecks(state,p,index,lead,cursor,record) {
 
 export function phasePlan(state, p) {
   const special = p.id === biopackId;
-  const plan = special ? bio : ({ machine, software, service, internal }[p.workflow] || machine);
+  const base = ({ machine, software, service, internal }[p.workflow] || machine);
   const steps = special ? bioSteps : stepsFor(p);
+  const phases = deliveryPhases(p);
+  const area = projectTypes[kindOf(p)].area || 'delivery';
+  const plan = special ? bio : phases ? [...base.slice(0, 4), ...phases.map((title, i) =>
+    [area, i === phases.length - 1 ? 'project' : 'technical', 'Prüfvermerk und Ergebnis zu „' + title + '“ dokumentiert'])] : base;
   const cursor = currentPhase(state,p);
   const lead = special ? caseLead(state) : p.owner;
   return plan.map(([group, policy, output], index) => {

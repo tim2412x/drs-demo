@@ -1,12 +1,12 @@
-import { phaseNotice } from './phase-view.js?v=6';
-import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=6';
-import { people } from './data.js?v=6';
-import { archive, caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, caseWeek, dateOfStep, makeSchedule, projectNumbers, rate, shippingLimit } from './biopack-model.js?v=6';
-import { areaForPerson, person } from './model.js?v=6';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, hero, icon, money, notice, option, panel, textButton } from './ui.js?v=6';
+import { phaseNotice } from './phase-view.js?v=7';
+import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=7';
+import { people } from './data.js?v=7';
+import { archive, caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, caseWeek, dateOfStep, makeSchedule, projectNumbers, rate, shippingLimit } from './biopack-model.js?v=7';
+import { areaForPerson, person } from './model.js?v=7';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, hero, icon, money, notice, option, panel, textButton } from './ui.js?v=7';
 
-const labels = ['E-Mail-Eingang simulieren', 'Machbarkeit bestätigen', 'Lastenheft bestätigen', 'Kapazitätsplan übernehmen', 'Kalkulation bestätigen', 'Freigabe dokumentieren', 'Angebotsversand vermerken', 'Auftrag erfassen', 'Konstruktion bestätigen', 'Beschaffung bestätigen', 'Prototyp abnehmen', 'Elektrik und SPS bestätigen', 'Werksabnahme und Versand bestätigen', 'Kundenabnahme bestätigen', 'Projekt abschließen'];
-const groups = [{ title: 'Anfrage bis Angebot', from: 0, to: 7 }, { title: 'Auftrag und Umsetzung', from: 7, to: 12 }, { title: 'Übergabe und Abschluss', from: 12, to: 15 }];
+const labels = ['E-Mail-Eingang simulieren', 'Machbarkeit bestätigen', 'Lastenheft bestätigen', 'Kapazitätsplan übernehmen', 'Kalkulation bestätigen', 'Freigabe dokumentieren', 'Angebotsversand vermerken', 'Auftrag erfassen', 'Konstruktion bestätigen', 'Kundenfreigabe dokumentieren', 'Beschaffung bestätigen', 'Prototyp abnehmen', 'Elektrik und SPS bestätigen', 'Factory Acceptance bestätigen', 'Aufbau bestätigen', 'Produktionsanlauf dokumentieren', 'Kundenabnahme bestätigen', 'Projekt abschließen'];
+const groups = [{ title: 'Anfrage bis Angebot', from: 0, to: 7 }, { title: 'Auftrag und Umsetzung', from: 7, to: 13 }, { title: 'Übergabe und Abschluss', from: 13, to: bioSteps.length }];
 const fmt = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 const hours = (value) => fmt.format(value) + ' h';
 const submit = (label) => `<p class="form-error" role="alert" hidden></p><div class="actions"><button class="btn primary" type="submit">${label}</button></div>`;
@@ -47,13 +47,13 @@ function stageDetails(state, selected, numbers) {
     <div class="actions">${data.cursor === selected && state.actor === 'daniel' && state.role === 'employee' ? button('Referenzen und Preis bearbeiten', 'bio-edit-estimate', '', 'primary') : ''}${button('Projektarchiv öffnen', 'go-archive')}</div></div>`;
   if (selected === 5 || selected === 6) return `<div class="bio-section">${details([['Angebot netto', money(data.price)], ['Kalkulierte Kosten inkl. Reserve', money(numbers.budget)], ['Projektbeitrag bei vollem Budget', money(data.price - numbers.budget)],
     ['Kaufmännisch zuständig', data.price > shippingLimit ? 'Geschäftsführung · Angebot über ' + money(shippingLimit) : 'Vertrieb · im Demo-Freigaberahmen']])}</div>`;
-  if (selected === 7) return `<div class="bio-section">${details([['Kunde', esc(p.client)], ['Projektleitung', person(caseLead(state)).name], ['Auftrag netto', money(data.price)], ['Geplanter Prototyp', date(bioSteps[10].date)]])}</div>`;
+  if (selected === 7) return `<div class="bio-section">${details([['Kunde', esc(p.client)], ['Projektleitung', person(caseLead(state)).name], ['Auftrag netto', money(data.price)], ['Geplanter Prototyp', date(bioSteps[11].date)]])}</div>`;
   if (selected >= 8) {
     const planned = numbers.rows.filter((row) => row.step === selected);
     const logged = data.records.filter((row) => row.step === selected);
     return `<div class="bio-section">${details([['Plantermin', date(bioSteps[selected].date)], ['Planaufwand für diesen Schritt', hours(planned.reduce((sum, row) => sum + row.hours, 0))], ['Erfasste Projektzeit', hours(logged.reduce((sum, row) => sum + (row.hours || 0), 0))], ['Ist-Kosten im Schritt', money(logged.reduce((sum, row) => sum + row.amount, 0))]])}
-      ${selected === 10 ? '<p>Der Auftrag wurde für den 25.01. angesetzt. Acht Wochen später ist der erste Prototyp für den 22.03. geplant.</p>' : ''}
-      ${selected === 14 && data.cursor === bioSteps.length ? button('Abschlussakte im Archiv öffnen', 'archive-item', picked('biopack-complete'), 'primary') : ''}</div>`;
+      ${selected === 11 ? '<p>Der Auftrag wurde für den 25.01. angesetzt. Acht Wochen später ist der erste Prototyp für den 22.03. geplant.</p>' : ''}
+      ${selected === bioSteps.length - 1 && data.cursor === bioSteps.length ? button('Abschlussakte im Archiv öffnen', 'archive-item', picked('biopack-complete'), 'primary') : ''}</div>`;
   }
   return '';
 }
@@ -105,7 +105,7 @@ function finances(state) {
   ]), 'Plan- und Ist-Zeit je Person'), data.cursor > 0 && data.cursor < bioSteps.length ? button('Projektzeit erfassen', 'bio-log', '', 'primary') : '')}
   ${panel('Erfasste Nachweise', data.records.length ? table(['Datum', 'Person / Kostenart', 'Arbeitsschritt', 'Zeit', 'Kosten'], [...data.records].reverse().map((row) => [date(row.date), row.person ? person(row.person).name : 'Material', `${bioSteps[row.step].short}<small>${esc(row.note)}</small>`, row.person ? hours(row.hours) : '–', money(row.amount)]), 'Erfasste Projektzeiten und Kosten') : empty('Mit dem ersten bearbeiteten Arbeitsschritt erscheint hier der Leistungsnachweis.'))}
   </div><div class="stack">
-  ${panel('Terminplan · Plan und Ist', table(['Meilenstein', 'Plan', 'Ist', 'Abweichung'], numbers.entries.filter((row) => [7, 8, 10, 12, 13, 14].includes(row.index)).map((row) => [
+  ${panel('Terminplan · Plan und Ist', table(['Meilenstein', 'Plan', 'Ist', 'Abweichung'], numbers.entries.filter((row) => [7, 8, 9, 11, 13, 14, 15, 16, 17].includes(row.index)).map((row) => [
     row.short, date(row.date).slice(0, 6), row.done ? date(row.done.date).slice(0, 6) : 'Offen', row.delay === null ? '–' : row.delay === 0 ? badge('Im Plan', 'green') : badge((row.delay > 0 ? '+' : '') + row.delay + ' T.', 'yellow'),
   ]), 'Meilensteine mit geplantem und tatsächlichem Datum'))}
   ${panel('Kalkulationsquellen', `<div class="panel-body">${sourceTable(numbers)}<div class="actions">${button('Projektarchiv öffnen', 'go-archive')}</div></div>`)}
@@ -168,12 +168,13 @@ export function estimateDialog(state) {
 export function advancementDialog(state) {
   const i = caseData(state).cursor;
   const p = caseProject(state);
-  const fields = i === 2 ? `<label>Bestätigtes Lastenheft<textarea name="brief" required maxlength="2500" rows="5">${esc(p.brief)}</textarea></label>`
+  const customerApproval = [9,13,16].includes(i);
+  const fields = customerApproval ? '<label>Bestätigung des Kunden<textarea name="note" required maxlength="800" placeholder="Ansprechperson, freigegebener Stand und vereinbarte Restpunkte"></textarea></label>' : i === 2 ? `<label>Bestätigtes Lastenheft<textarea name="brief" required maxlength="2500" rows="5">${esc(p.brief)}</textarea></label>`
     : i === 7 ? `<label>Projektverantwortliche Person<select name="lead">${people.filter((item) => item.area === 'engineering').map((item) => option(item.id, item.name, caseLead(state))).join('')}</select></label>`
       : '';
   return [labels[i], `<form class="form" data-form="bio-advance" data-step="${i}">
     <p>${bioSteps[i].output}</p><p><strong>Datum im Beispiel</strong> · ${date(dateOfStep(i))}</p>${fields}
-    ${i > 0 ? `<label>${i === 5 ? 'Freigabevermerk' : 'Vermerk zur Prüfung (optional)'}<textarea name="note" maxlength="800" ${i === 5 ? 'required' : ''}></textarea></label>` : ''}
+    ${i > 0 && !customerApproval ? `<label>${i === 5 ? 'Freigabevermerk' : 'Vermerk zur Prüfung (optional)'}<textarea name="note" maxlength="800" ${i === 5 ? 'required' : ''}></textarea></label>` : ''}
     ${i >= 8 ? '<small>Beim Bestätigen werden die vorbereiteten Leistungsnachweise dieses Schritts als Ist-Werte erfasst. Bereits manuell gebuchte Personenzeiten für den Schritt werden übernommen.</small>' : ''}
     ${submit(labels[i])}</form>`];
 }

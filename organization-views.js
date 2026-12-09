@@ -1,12 +1,14 @@
-import { areas, people, roles, weeks } from './data.js?v=6';
-import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=6';
-import { workflows } from './process-data.js?v=6';
-import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=6';
+import { projectTypes, kindOf } from './project-types.js?v=7';
+import { stepsFor } from './model.js?v=7';
+import { areas, people, roles, weeks } from './data.js?v=7';
+import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=7';
+import { workflows } from './process-data.js?v=7';
+import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=7';
 
 const startWeek = 5;
 const colors = { mechanical: 'Maschinenbau', cabinet: 'Schaltschrankbau', software: 'Software' };
 export const areaBadge = (area) => `<span class="area-badge ${area?.color ?? 'neutral'}">${esc(area?.name ?? '')}</span>`;
-export const projectBadge = (p) => badge(p.type === 'internal' ? 'Intern' : 'Extern', p.type === 'internal' ? '' : 'blue');
+export const projectBadge = (p) => badge(projectTypes[kindOf(p)].name, p.type === 'internal' ? '' : 'blue');
 export const light = (signal) => `<span class="traffic ${signal.light}" aria-label="${signal.title}"><i></i><i></i><i></i></span>`;
 export const projectAccent = (p) => workflows[p.workflow].color;
 const diffLabel = (difference) => difference === 0 ? 'Auf Ø' : (difference < 0 ? '−' : '+') + Math.abs(difference) + ' Pp. zum Ø';
@@ -215,9 +217,9 @@ export function processesView() {
 
 export function processStepDialog(key, index, state, projectId = '') {
   const workflow = workflows[key];
-  const item = workflow?.steps[index];
-  if (!item) return null;
   const p = project(state, projectId);
+  const item = p && key === p.workflow ? stepsFor(p)[index] : workflow?.steps[index];
+  if (!item) return null;
   return [item.title, `<div class="meta">${badge(workflow.name, 'blue')}${p ? projectLink(p) : ''}</div>
     <div><h3>Wann der Schritt beginnt</h3><p>${item.when}</p></div>
     <div><h3>${icon('sparkle')} Was die KI vorbereitet</h3><p>${item.assist}</p></div>

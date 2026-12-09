@@ -1,5 +1,6 @@
-import { areas, people, seed, weeks } from './data.js?v=6';
-import { workflows } from './process-data.js?v=6';
+import { projectTypes, kindOf, deliveryPhases } from './project-types.js?v=7';
+import { areas, draftPackages, people, seed, weeks } from './data.js?v=7';
+import { workflows } from './process-data.js?v=7';
 
 export const storageKey = 'drs-demo-v2';
 const legacyKey = 'drs-demo-v1';
@@ -45,7 +46,18 @@ function migrate(previous) {
 }
 
 function upgradeDemo(state) {
-  if (state.revision === 4) return state;
+  if (state.revision === 5) return state;
+  // Existing records keep the phase on which they were originally recorded.
+  const oldIndices = [0,1,2,3,4,5,6,7,8,10,11,12,13,16,17];
+  const bio = project(state, 'biopack');
+  if (bio?.phaseRoles) bio.phaseRoles = Object.fromEntries(Object.entries(bio.phaseRoles).map(([i, row]) => [oldIndices[i], row]));
+  if (state.biopack) {
+    const data = state.biopack;
+    for (const row of [...data.records, ...data.checks]) row.step = oldIndices[row.step];
+    // Resume at the next outstanding step, including newly inserted approvals.
+    data.cursor = data.cursor === 0 ? 0 : oldIndices[data.cursor - 1] + 1;
+  }
+  if (state.revision === 4) { state.revision = 5; return state; }
   const sample = seed.projects.find((item) => item.id === 'biopack');
   if (!project(state, sample.id)) state.projects.push(structuredClone(sample));
   const baseline = new Map(seed.bookings.filter((item) => item.id.startsWith('work-')).map((item) => [item.id, item]));
@@ -53,7 +65,7 @@ function upgradeDemo(state) {
     const current = baseline.get(item.id);
     return current ? { ...item, project: current.project, label: current.label } : item;
   });
-  state.revision = 4;
+  state.revision = 5;
   return state;
 }
 
@@ -189,7 +201,27 @@ export function partnerCandidate(state, week) {
   return best ? { p, person: best.item, hours: 16, load } : null;
 }
 
-export const stepsFor = (p) => workflows[p.workflow]?.steps ?? workflows.machine.steps;
+export function stepsFor(p) {
+  const base = (workflows[p.workflow] || workflows.machine).steps;
+  const phases = deliveryPhases(p);
+  if (!phases) return base;
+  return [...base.slice(0, 4), ...phases.map((title, i) => ({
+    ...base[Math.min(i + 4, base.length - 1)], title,
+    when: 'Die vorausgehende Phase ist abgeschlossen.',
+    assist: 'Anforderungen und offene Prüfpunkte für diesen Schritt zusammenstellen.',
+    example: 'Die aktuelle Unterlage mit der vereinbarten Anforderung abgleichen.',
+    human: 'Das Team dokumentiert das Ergebnis. Die im Verantwortungsverlauf benannte Person prüft die Freigabe.',
+  }))];
+}
+
+export function packagesFor(p) {
+  const area = projectTypes[kindOf(p)].area;
+  return stepsFor(p).slice(4).map((step, i) => {
+    const base = draftPackages[Math.min(i, draftPackages.length - 1)];
+    return { ...base, stage: i + 4, title: step.title, person: area ? membersOf(area)[0].id : base.person,
+      result: 'Dokumentiertes Ergebnis für „' + step.title + '“.', week: Math.min(base.week, 11) };
+  });
+}
 
 export function addHistory(state, { project: projectId = '', title, reason, authority }) {
   state.history.unshift({ project: projectId, title, reason, authority, actor: state.actor, timestamp: new Date().toISOString() });

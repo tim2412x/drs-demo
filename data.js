@@ -1,5 +1,5 @@
-import { biopackProject } from './biopack-data.js?v=6';
-import { areas, organization, people } from './organization-data.js?v=6';
+import { biopackProject } from './biopack-data.js?v=7';
+import { areas, organization, people } from './organization-data.js?v=7';
 export { areas, people };
 
 export const stages = [
@@ -32,6 +32,7 @@ const project = (id, name, client, owner, stage, planned, actual, limit, due, go
 });
 
 export const seed = {
+  revision: 5,
   projects: [
     project('p1', 'Montagelinie Orion', 'Finkenwerk GmbH', 'lea', 7, 186000, 151400, 8000, '2027-02-28',
       'Eine teilautomatische Montagelinie für zwei Varianten eines Ventilgehäuses vor Ort in Betrieb nehmen.',

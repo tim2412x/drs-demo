@@ -1,9 +1,12 @@
-import { phaseNotice } from './phase-view.js?v=6';
-import { biopackId } from './biopack-data.js?v=6';
-import { areas, statuses, weeks } from './data.js?v=6';
-import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=6';
-import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=6';
-import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=6';
+import { projectTypes } from './project-types.js?v=7';
+import { bioSteps } from './biopack-data.js?v=7';
+import { caseData } from './biopack-model.js?v=7';
+import { phaseNotice } from './phase-view.js?v=7';
+import { biopackId } from './biopack-data.js?v=7';
+import { areas, statuses, weeks } from './data.js?v=7';
+import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=7';
+import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=7';
+import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=7';
 
 const navGroups = [
   ['Planung', [['dashboard', 'Dashboard', 'dashboard'], ['kalender', 'Projektkalender', 'calendar'], ['projekte', 'Projekte', 'folder'], ['whiteboard', 'Whiteboard', 'board']]],
@@ -58,7 +61,7 @@ function phaseRow(p, showTentative) {
     ${weeks.map((week) => `<div class="cell track-bg" style="grid-column:${week.index + 2}" aria-hidden="true"></div>`).join('')}
     ${visible.map((entry) => {
       const tentative = p.contract !== 'confirmed' && entry.stage >= 4;
-      return `<button class="phase stage-${entry.stage}${tentative ? ' tentative' : ''}" style="grid-column:${entry.start + 2}/${entry.end + 3};grid-row:${entry.lane}" data-action="go-project" ${actionAttrs(p.id)} title="${esc(p.name)} · ${steps[entry.stage].title}${tentative ? ' · vorläufig' : ''}">${p.workflow === 'machine' && entry.start === entry.end ? short[entry.stage] : steps[entry.stage].title}</button>`;
+      return `<button class="phase stage-${entry.stage}${tentative ? ' tentative' : ''}" style="grid-column:${entry.start + 2}/${entry.end + 3};grid-row:${entry.lane}" data-action="go-project" ${actionAttrs(p.id)} title="${esc(p.name)} · ${esc(steps[entry.stage].title)}${tentative ? ' · vorläufig' : ''}">${p.workflow === 'machine' && !p.kind && entry.start === entry.end ? short[entry.stage] : esc(steps[entry.stage].title)}</button>`;
     }).join('')}</div>`;
 }
 
@@ -148,9 +151,11 @@ export function projectsView(state) {
   const groups = [['external', 'Externe Kundenprojekte'], ['internal', 'Interne Projekte']];
   return hero('Projekte', 'Kundenaufträge und interne Vorhaben haben jeweils eine benannte Projektverantwortung.',
     state.role === 'project' ? newRequest() + button('Internes Projekt anlegen', 'new-internal') : '') + businessLegend() +
+    `<details class="panel type-catalog"><summary>Projektarten und Phasenpläne (${Object.keys(projectTypes).length})</summary><div>${Object.entries(projectTypes).map(([kind,t]) =>
+      `<article><h3>${t.name}</h3><p>${kind==='custom'?'Phasen nach Auftragseingang frei zusammenstellen.': stepsFor({kind,workflow:t.workflow}).map(step=>esc(step.title)).join(' → ')}</p></article>`).join('')}</div></details>` +
     groups.map(([type, heading]) => `<section class="project-group"><h2>${heading}</h2><div class="cards">${state.projects.filter((p) => p.type === type).sort((a, b) => Number(b.id === biopackId) - Number(a.id === biopackId)).map((p) => `<a class="project-card ${projectAccent(p)}" href="#projekt/${p.id}">
     <div class="tags">${projectBadge(p)}${p.completed ? badge('Abgeschlossen', 'green') : p.type === 'internal' ? badge('Interner Auftrag', 'green') : badgeContract(p)}</div><h3>${esc(p.name)}</h3><small>${esc(p.client)}</small><p class="muted">${esc(p.goal)}</p>
-    <div class="meta"><span class="meta">${avatar(p.owner)}<small>${p.id === biopackId && p.contract !== 'confirmed' ? 'Vertrieb' : 'Projektverantwortung'} · ${person(p.owner).name}</small></span><small>${stepsFor(p)[p.stage].title} · ${date(p.due)}</small></div></a>`).join('')}</div></section>`).join('');
+    <div class="meta"><span class="meta">${avatar(p.owner)}<small>${p.id === biopackId && p.contract !== 'confirmed' ? 'Vertrieb' : 'Projektverantwortung'} · ${person(p.owner).name}</small></span><small>${p.completed ? 'Abgeschlossen' : p.id===biopackId ? bioSteps[caseData(state).cursor]?.short || 'Abgeschlossen' : esc(stepsFor(p)[p.stage].title)} · ${date(p.due)}</small></div></a>`).join('')}</div></section>`).join('');
 }
 
 export function projectView(state, p) {
@@ -161,10 +166,10 @@ export function projectView(state, p) {
   const steering = p.contract === 'inquiry' ? button(icon('sparkle') + ' Lastenheft entwerfen', 'draft', actionAttrs(p.id), 'primary')
     : p.contract === 'draft' ? button('Angebot vorbereiten', 'offer', actionAttrs(p.id), 'primary')
       : p.contract === 'sent' ? button('Angebotsannahme erfassen', 'accept', actionAttrs(p.id), 'primary')
-        : p.stage < 7 ? button('Nächste Phase starten', 'stage', actionAttrs(p.id), 'primary') : '';
-  const milestones = p.phases.map((entry) => `<div class="list-item"><span>${steps[entry.stage].title}</span>${textButton(kw(entry.start) + (entry.end !== entry.start ? '–' + kw(entry.end) : ''), 'go-calendar')}</div>`).join('');
-  return hero(esc(p.name), esc(p.client) + ' · ' + steps[p.stage].title, button('Alle Projekte', 'go-projects')) +
-    phaseNotice(state,p,p.stage) + `<ol class="panel process" aria-label="Projektphasen">${steps.map((step, index) => `<li class="${index < p.stage ? 'done' : index === p.stage ? 'current' : ''}" ${index === p.stage ? 'aria-current="step"' : ''}><button type="button" class="step-button" data-action="process-step" data-id="${p.workflow}" data-step="${index}" data-project="${p.id}">${step.title} ${icon("sparkle", 12)}</button></li>`).join('')}</ol>
+        : p.stage < steps.length - 1 ? button('Nächste Phase starten', 'stage', actionAttrs(p.id), 'primary') : '';
+  const milestones = p.phases.map((entry) => `<div class="list-item"><span>${esc(steps[entry.stage].title)}</span>${textButton(kw(entry.start) + (entry.end !== entry.start ? '–' + kw(entry.end) : ''), 'go-calendar')}</div>`).join('');
+  return hero(esc(p.name), esc(p.client) + ' · ' + esc(steps[p.stage].title), button('Alle Projekte', 'go-projects')) +
+    phaseNotice(state,p,p.stage) + `<ol class="panel process" aria-label="Projektphasen">${steps.map((step, index) => `<li class="${index < p.stage ? 'done' : index === p.stage ? 'current' : ''}" ${index === p.stage ? 'aria-current="step"' : ''}><button type="button" class="step-button" data-action="process-step" data-id="${p.workflow}" data-step="${index}" data-project="${p.id}">${esc(step.title)} ${icon("sparkle", 12)}</button></li>`).join('')}</ol>
     <div class="panel project-actions"><div class="meta">${projectBadge(p)}${p.type === "external" ? badgeContract(p) : ""}<span class="muted">Projektverantwortung · ${textButton(person(p.owner).name, "profile", actionAttrs(p.owner))}</span></div>${manage ? steering : button('Zur Projektverantwortung wechseln','pick-role',`data-id="${p.owner}" data-role="project"`)}</div>
     <div class="cols"><div class="stack">
     ${panel('Projektauftrag', `<div class="panel-body"><p>${esc(p.goal)}</p></div><div class="panel-body">${details([[p.type === 'internal' ? 'Abschlusstermin' : 'Kundentermin', date(p.due)], ['Planbudget', money(p.planned)], ['Istbudget', money(p.actual)], ['Freigaberahmen für Mehrkosten', money(p.limit)]])}</div><div class="panel-body"><h3>Risiko</h3><p>${esc(p.risk)}</p></div>`)}

@@ -1,13 +1,13 @@
-import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=6';
-import { weeks, weekStart } from './data.js?v=6';
-import { addHistory, areaForPerson, occupancy, person, project, staffedPeople } from './model.js?v=6';
+import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=7';
+import { weeks, weekStart } from './data.js?v=7';
+import { addHistory, areaForPerson, occupancy, person, project, staffedPeople } from './model.js?v=7';
 
 const day = 86400000;
 export const shippingLimit = 85000;
 export const defaultPrice = 94000;
 const roleForArea = { admin: 65, engineering: 88, mechanics: 72, cabinet: 81, plc: 89 };
 export const rate = (id) => roleForArea[areaForPerson(id)?.id] ?? 78;
-export const dateOfStep = (number) => number === 10 ? '2027-03-24' : bioSteps[number].date;
+export const dateOfStep = (number) => number === 11 ? '2027-03-24' : bioSteps[number].date;
 export const weekOf = (date) => Math.floor((Date.parse(date) - Date.parse(weekStart)) / (7 * day));
 export const caseData = (state) => state.biopack ?? { cursor: 0, records: [], checks: [], refs: archivedProjects.filter((item) => item.base).map((item) => item.id), price: defaultPrice };
 export const caseProject = (state) => project(state, biopackId);
@@ -61,16 +61,16 @@ export function workingEstimate(state) {
 
 export function caseActor(state, step = caseData(state).cursor) {
   const responsibilities = { 0: null, 2: state.organization.areas.engineering.lead, 5: caseData(state).price > shippingLimit ? 'robin' : 'daniel',
-    8: caseLead(state), 9: 'jule', 10: state.organization.areas.mechanics.lead,
-    11: state.organization.areas.cabinet.lead, 12: caseLead(state), 13: caseLead(state), 14: caseLead(state),
+    8: caseLead(state), 9: caseLead(state), 10: 'jule', 11: state.organization.areas.mechanics.lead,
+    12: state.organization.areas.cabinet.lead, 15: caseLead(state), 16: caseLead(state), 17: caseLead(state), 13: caseLead(state), 14: caseLead(state),
   };
   return Object.hasOwn(responsibilities, step) ? responsibilities[step] : 'daniel';
 }
 
 export function casePerspective(state, step) {
   if (step === 5 && caseActor(state, step) === 'robin') return 'executive';
-  if ([8, 12, 13, 14].includes(step)) return 'project';
-  if ([2, 10, 11].includes(step)) return 'specialist';
+  if ([8, 9, 13, 14, 15, 16, 17].includes(step)) return 'project';
+  if ([2, 11, 12].includes(step)) return 'specialist';
   return 'employee';
 }
 
@@ -82,7 +82,7 @@ export function projectNumbers(state) {
   const actualMaterial = records.filter((row) => !row.person).reduce((sum, row) => sum + row.amount, 0);
   const actualHours = records.reduce((sum, row) => sum + (row.hours || 0), 0);
   const bookedPlan = plan.rows.filter((row) => row.step < data.cursor);
-  const plannedToDate = bookedPlan.reduce((sum, row) => sum + row.amount, 0) + (data.cursor > 9 ? plan.material : 0);
+  const plannedToDate = bookedPlan.reduce((sum, row) => sum + row.amount, 0) + (data.cursor > 10 ? plan.material : 0);
   const actual = actualLabor + actualMaterial;
   const expected = data.cursor >= bioSteps.length ? actual : actual + Math.max(0, plan.labor + plan.material - plannedToDate);
   const entries = bioSteps.map((step, index) => {
@@ -116,7 +116,7 @@ export function makeSchedule(state) {
   // Early sales and concept hours are logged separately. Here we reserve delivery capacity only.
   for (const row of work.rows.filter((item) => item.step >= 8)) {
     const last = weekOf(bioSteps[row.step].date);
-    const span = { 8: 4, 9: 2, 10: 4, 11: 2, 12: 1, 13: 1, 14: 1 }[row.step];
+    const span = { 8: 4, 9: 1, 10: 2, 11: 4, 12: 2, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1 }[row.step];
     const first = Math.max(2, last - span + 1);
     let remaining = row.hours;
     for (let week = first; week <= last; week++) {
@@ -169,19 +169,19 @@ export function completeCaseStep(state, actor, role, lead = '', note = '') {
     syncCaseBookings(state);
   }
   if (cursor === 8) p.stage = 5;
-  if (cursor === 9) p.stage = 6;
-  if (cursor === 12) p.stage = 7;
-  if (cursor === 14) p.completed = true;
+  if (cursor === 10) p.stage = 6;
+  if (cursor === 13) p.stage = 7;
+  if (cursor === bioSteps.length - 1) p.completed = true;
 
   const plan = workingEstimate(state);
   const when = dateOfStep(cursor);
-  const actualFactors = { 1: 1.10, 2: 1.04, 3: .95, 4: 1.04, 6: 1, 8: 1.06, 9: 1, 10: 1.09, 11: 1.07, 12: .98, 13: 1.03, 14: 1 };
+  const actualFactors = { 1: 1.10, 2: 1.04, 3: .95, 4: 1.04, 6: 1, 8: 1.06, 9: 1, 11: 1.09, 12: 1.07, 13: .98, 15: 1.03, 14: 1 };
   for (const row of plan.rows.filter((entry) => entry.step === cursor)) {
     if (data.records.some((entry) => entry.step === cursor && entry.person === row.person)) continue;
     const hours = Math.round(row.hours * (actualFactors[cursor] ?? 1) * 2) / 2;
     data.records.push({ step: cursor, person: row.person, hours, amount: Math.round(hours * rate(row.person)), date: when, note: 'Vorbereiteter Leistungsnachweis' });
   }
-  if (cursor === 9) data.records.push({ step: cursor, amount: plan.material + 1250, date: when, note: 'Material und Zukaufteile laut Beispielsrechnung' });
+  if (cursor === 10) data.records.push({ step: cursor, amount: plan.material + 1250, date: when, note: 'Material und Zukaufteile laut Beispielsrechnung' });
   data.checks.push({ step: cursor, date: when, actor, note });
   data.cursor += 1;
   p.actual = projectNumbers(state).actual;

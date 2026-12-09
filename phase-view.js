@@ -1,7 +1,9 @@
-import { biopackId } from './biopack-data.js?v=6';
-import { areaOf, person } from './model.js?v=6';
-import { canSign, canStaff, currentPhase, ownerRole, phasePlan } from './phase-plan.js?v=6';
-import { button, date, esc, icon, option } from './ui.js?v=6';
+import { projectTypes, kindOf } from './project-types.js?v=7';
+import { sources, afterSales } from './project-sources.js?v=7';
+import { bioSteps, biopackId } from './biopack-data.js?v=7';
+import { areaOf, person } from './model.js?v=7';
+import { canSign, canStaff, currentPhase, ownerRole, phasePlan } from './phase-plan.js?v=7';
+import { button, date, esc, icon, option } from './ui.js?v=7';
 
 const spot = (index,p) => `data-id="${esc(p.id)}" data-index="${index}"`;
 const attrs = (row,p) => spot(row.index,p) + (row.part ? ` data-part="${row.part}"` : '');
@@ -10,7 +12,7 @@ const statusClass = row => row.signed || row.past ? 'closed' : row.current ? 'ac
 export const mapHref = (p,index) => '#projekt/' + encodeURIComponent(p.id) + '/plan' + (Number.isInteger(index) ? '/' + index : '');
 const fileHref = (p,index) => '#projekt/' + encodeURIComponent(p.id) + '/' + (p.id === biopackId ? index : 'akte');
 export function projectNav(p, selected, currentForFile = 0) {
-  const links = [[mapHref(p),'Verantwortungsverlauf','plan'],[fileHref(p,Math.min(currentForFile,14)),'Projektakte','akte']];
+  const links = [[mapHref(p),'Verantwortungsverlauf','plan'],[fileHref(p,Math.min(currentForFile,bioSteps.length - 1)),'Projektakte','akte']];
   if (p.id === biopackId) links.push(['#projekt/biopack/finance','Kosten & Termine','finance'],['#projekt/biopack/team','Team','team']);
   return `<nav class="phase-project-nav" aria-label="Projektansichten">${links.map(([href,label,key])=>`<a href="${href}" ${key===selected?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
 }
@@ -18,7 +20,7 @@ export function projectNav(p, selected, currentForFile = 0) {
 export function phaseNotice(state,p,index) {
   const row=phasePlan(state,p)[index];
   if (!row) return '';
-  return `<div class="phase-inline"><span>${mark('worker')} Ausführung <b>${esc(person(row.worker).name)}</b></span><span>${mark('reviewer')} Freigabe <b>${esc(person(row.reviewer)?.name || 'Vertretung offen')}</b></span><span class="map-state ${statusClass(row)}">${row.status}</span><a href="${mapHref(p,index)}">Phase im Verlauf öffnen ${icon('chevron',13)}</a></div>`;
+  return `<div class="phase-inline"><span>${mark('worker')} Ausführung <b>${esc(person(row.worker).name)}</b></span><span>${mark('reviewer')} Freigabe <b>${esc(person(row.reviewer)?.name || 'Vertretung offen')}</b></span><span class="map-state ${statusClass(row)}">${row.status}</span><a href="${mapHref(p,index)}">Phase im Verlauf öffnen ${icon('chevron',13)}</a></div>${sources(p,row)}`;
 }
 
 function card(row,slot,p) {
@@ -91,13 +93,16 @@ function detail(state,p,row,edit) {
 export function phaseView(state,p,picked,edit=false) {
   const plan=phasePlan(state,p), cursor=currentPhase(state,p), active=plan[cursor], last=plan.length-1;
   const focus=Number.isInteger(picked) && plan[picked] ? picked : Math.min(cursor,last);
-  const start=Math.floor(focus/4)*4, rows=plan.slice(start,start+4), row=plan[focus];
+  const rows=plan, row=plan[focus];
   const areas=[...new Set(rows.flatMap(r=>[r,...r.parts].flatMap(item=>[item.area,person(item.reviewer)?.area])).filter(Boolean))];
   const closed=plan.filter(r=>r.past||r.signed).length;
-  return `<div class="phase-hero"><div><small>${esc(p.client)} · ${p.type==='internal'?'Internes Projekt':'Kundenprojekt'}</small><h1>${esc(p.name)}</h1><p>${p.id===biopackId && cursor<8?'Anfrageverantwortung':'Projektleitung'} · <b>${esc(person(p.owner).name)}</b></p></div><div class="phase-ring-group"><span class="phase-ring" style="--portion:${closed/plan.length*100}%"><b>${closed}/${plan.length}</b></span><span>Phasen<br>abgeschlossen oder freigegeben</span></div></div>
-    ${projectNav(p,'plan',cursor)}
+  return `<div class="phase-hero"><div><small>${esc(p.client)} · ${projectTypes[kindOf(p)].name}</small><h1>${esc(p.name)}</h1><p>${p.id===biopackId && cursor<8?'Anfrageverantwortung':'Projektleitung'} · <b>${esc(person(p.owner).name)}</b></p></div><div class="phase-ring-group"><span class="phase-ring" style="--portion:${closed/plan.length*100}%"><b>${closed}/${plan.length}</b></span><span>Phasen<br>abgeschlossen oder freigegeben</span></div></div>
+    ${projectNav(p,'plan',cursor)}${afterSales(p)}${sources(p,row)}
     <section class="map-panel"><div class="map-top"><div><h2>Wer übernimmt, wer gibt frei?</h2><p>${active?'Aktuell · '+esc(active.title)+' · '+esc(active.signed?'Freigabe liegt vor':person(active.reviewer)?.name || 'Vertretung offen'):'Alle Projektphasen abgeschlossen'}</p></div>
     <label>Phase ansehen<select data-field="map-phase" data-id="${esc(p.id)}">${plan.map(r=>option(r.index,(r.index+1)+' · '+r.title,focus)).join('')}</select></label></div>
-    <div class="map-toolbar"><span class="map-key">${mark('worker')} Ausführung ${mark('reviewer')} Freigabe</span><div>${start ? `<a href="${mapHref(p,start-1)}" aria-label="Vorherige Phasen">‹</a>`:''}<span>Phasen ${start+1}–${start+rows.length} von ${plan.length}</span>${start+4<plan.length?`<a href="${mapHref(p,start+4)}" aria-label="Nächste Phasen">›</a>`:''}</div></div>
-    ${chart(p,rows,focus,areas)}</section>${detail(state,p,row,edit)}`;
+    <div class="phase-overview">${rows.map(r => `<a href="${mapHref(p,r.index)}" class="phase-tile ${statusClass(r)}" ${r.index===focus?'aria-current="step"':''}>
+      <small>Phase ${r.index+1} · ${esc(r.status)}</small><strong>${esc(r.title)}</strong>
+      <span>${mark('worker')} <span>Ausführung · ${esc(areaOf(r.area).short)}<b>${esc(person(r.worker).name)}</b></span></span>
+      <span>${mark('reviewer')} <span>Freigabe · ${esc(person(r.reviewer)?.department)}<b>${esc(person(r.reviewer)?.name || 'Vertretung offen')}</b></span></span></a>`).join('')}</div>
+    <details class="full-map"><summary>Verlauf nach Fachbereich anzeigen</summary>${chart(p,rows,focus,areas)}</details></section>${detail(state,p,row,edit)}`;
 }

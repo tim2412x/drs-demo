@@ -1,8 +1,10 @@
-import { areas, draftPackages, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=6';
-import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, percent, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=6';
-import { areaBadge, light } from './organization-views.js?v=6';
-import { taskStep } from './process-data.js?v=6';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=6';
+import { projectTypes } from './project-types.js?v=7';
+import { packagesFor, stepsFor } from './model.js?v=7';
+import { areas, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=7';
+import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, percent, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=7';
+import { areaBadge, light } from './organization-views.js?v=7';
+import { taskStep } from './process-data.js?v=7';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=7';
 
 const submit = (label) => `<button class="btn primary" type="submit">${label}</button>`;
 const form = (action, body, label, attrs = '') => `<form class="form" data-form="${action}" ${attrs}>${body}<p class="form-error" role="alert" hidden></p><div class="actions">${submit(label)}</div></form>`;
@@ -35,6 +37,11 @@ export function inquiryDialog(sampleUsed, prefill = false) {
     <div class="list"><article class="list-item"><div><strong>${inquiry.name}</strong><small>${inquiry.client} · Vorbereitete Anfrage</small><p>${inquiry.goal}</p></div>${button('Anfrage auswählen', 'use-inquiry', '', 'primary')}</article></div>
     ${button('Eigene Anfrage erfassen', 'custom-inquiry')}` : form('create-inquiry', `
     <label>Projektname <input name="name" maxlength="70" required value="${prefill ? inquiry.name : ''}"></label>
+    <label>Projektart<select name="kind" data-field="inquiry-kind">${Object.entries(projectTypes).filter(([id]) => id !== 'internal').map(([id,t]) => option(id,t.name,'custom')).join('')}</select></label>
+    <label data-custom-phases>Individuelle Phasen nach Auftragseingang · eine je Zeile<textarea name="phases" maxlength="1600" rows="4">Konstruktion
+Beschaffung
+Bau und Prüfung
+Inbetriebnahme</textarea></label>
     <label>Kunde <input name="client" maxlength="80" required value="${prefill ? inquiry.client : ''}"></label>
     <label>Ziel und Anforderungen<textarea name="goal" maxlength="1500" required>${prefill ? inquiry.goal : ''}</textarea></label>
     <label>Geplanter Kundentermin<input name="due" type="date" min="2027-01-11" max="2027-04-04" value="2027-03-26" required></label>`,
@@ -44,11 +51,10 @@ export function inquiryDialog(sampleUsed, prefill = false) {
 export function draftDialog(p) {
   const request = p.fromSample ? inquiry.brief : p.goal + '\n\nSchnittstellen, Prüfkriterien und Lieferumfang mit dem Kunden abstimmen.';
   return ['Lastenheft und Arbeitspakete', notice(icon('sparkle') + ' Simulierter KI-Entwurf · Inhalt, Aufwand, Einsatzwoche und benötigte Fachkompetenzen sind bearbeitbar.') +
-    form('draft', `<label>Lastenheft<textarea name="brief" required maxlength="3000" rows="4">${esc(request)}</textarea></label>${draftPackages.map((item, index) => {
+    form('draft', `<label>Lastenheft<textarea name="brief" required maxlength="3000" rows="4">${esc(request)}</textarea></label>${packagesFor(p).map((item, index) => {
       const current = weeks.findLast((week) => week.from <= p.due)?.index ?? 0;
-      const title = p.fromSample ? item.title : ['Technisches Konzept ausarbeiten', 'Zukaufteile beschaffen', 'Anlage bauen und prüfen', 'Anlage vor Ort in Betrieb nehmen'][index];
-      const result = p.fromSample ? item.result : ['Abgestimmte Konstruktionsunterlagen.', 'Bestätigte Lieferung der Zukaufteile.', 'Vollständiges Prüfprotokoll.', 'Dokumentierte Abnahme beim Kunden.'][index];
-      return `<fieldset><legend>${stages[item.stage]}</legend><label>Arbeitspaket<input required maxlength="110" name="title-${index}" value="${esc(title)}"></label>
+      const title = item.title, result = item.result;
+      return `<fieldset><legend>${esc(stepsFor(p)[item.stage].title)}</legend><label>Arbeitspaket<input required maxlength="110" name="title-${index}" value="${esc(title)}"></label>
       <label>Erwartetes Ergebnis<input required maxlength="200" name="result-${index}" value="${esc(result)}"></label>
       <label>Kompetenz / geplante Person<select name="person-${index}">${memberOptions(people.filter((member) => member.area === person(item.person).area || (item.stage === 7 && member.area === 'plc')), item.person)}</select></label>
       <div class="form-grid"><label>Woche<select name="week-${index}">${weekOptions(Math.min(current, item.week), weeks.filter((week) => week.index <= current))}</select></label>
