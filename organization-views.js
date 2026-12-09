@@ -1,9 +1,10 @@
-import { projectTypes, kindOf } from './project-types.js?v=7';
-import { stepsFor } from './model.js?v=7';
-import { areas, people, roles, weeks } from './data.js?v=7';
-import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=7';
-import { workflows } from './process-data.js?v=7';
-import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=7';
+import { floorView } from './floor-view.js?v=8';
+import { projectTypes, kindOf } from './project-types.js?v=8';
+import { stepsFor } from './model.js?v=8';
+import { areas, people, roles, weeks } from './data.js?v=8';
+import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=8';
+import { workflows } from './process-data.js?v=8';
+import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=8';
 
 const startWeek = 5;
 const colors = { mechanical: 'Maschinenbau', cabinet: 'Schaltschrankbau', software: 'Software' };
@@ -24,7 +25,7 @@ export function organizationView(state) {
   const editable = state.role === 'executive';
   const projectList = (items) => `<div class="list">${items.map((p) => `<div class="list-item"><div>${projectLink(p)}<small>${p.id === 'biopack' && p.contract !== 'confirmed' ? 'Anfrage · Vertrieb' : 'Projektverantwortung'} · ${person(p.owner).name}</small></div>${editable && p.id !== 'biopack' ? button('Ändern', 'edit-project-owner', actionAttrs(p.id)) : ''}</div>`).join('')}</div>`;
   return hero('Organisation & Verantwortung', 'Wer ist wofür zuständig und in welchem Rahmen darf die Person entscheiden?', button('Entscheidungsregeln', 'go-guide')) +
-    `<section class="org-root"><div class="org-node">${avatar('robin')}<div><h2>Geschäftsführung</h2><p>${textButton('Robin Weber', 'profile', actionAttrs('robin'))} · Strategie, Personal, Freigaberahmen und Ausnahmen</p></div></div></section>
+    floorView(state) + `<details class="org-register"><summary>Fachbereiche, Mandate und Projektteams</summary><section class="org-root"><div class="org-node">${avatar('robin')}<div><h2>Geschäftsführung</h2><p>${textButton('Robin Weber', 'profile', actionAttrs('robin'))} · Strategie, Personal, Freigaberahmen und Ausnahmen</p></div></div></section>
     ${panel('Feste Fachverantwortung', `<div class="org-grid">${areas.map((area) => {
       const assignment = state.organization.areas[area.id];
       const members = membersOf(area.id);
@@ -35,7 +36,7 @@ export function organizationView(state) {
     }).join('')}</div>`, editable ? '' : button('Zur Geschäftsführung wechseln', 'pick-role', 'data-id="robin" data-role="executive"'))}
     <div class="org-flow">${icon('decision')} <span>Projektteams nutzen die Fachbereiche. Bei ungelösten Ressourcenkonflikten entscheidet das Gremium.</span></div>
     <div class="cols"><div class="stack">${panel('Externe Projektteams', projectList(external))}${panel('Interne Projektteams', projectList(internal))}</div>
-    ${panel('Koordinationsgremium', `<div class="panel-body"><p>Priorisiert knappe Kapazitäten, wenn die Projektverantwortlichen nach Rücksprache keine gemeinsame Lösung finden.</p></div>${peopleCards(state, committee)}`, editable ? button('Besetzung bearbeiten', 'edit-committee') : '')}</div>`;
+    ${panel('Koordinationsgremium', `<div class="panel-body"><p>Priorisiert knappe Kapazitäten, wenn die Projektverantwortlichen nach Rücksprache keine gemeinsame Lösung finden.</p></div>${peopleCards(state, committee)}`, editable ? button('Besetzung bearbeiten', 'edit-committee') : '')}</div></details>`;
 }
 
 export function teamDialog(state, id) {
@@ -52,7 +53,7 @@ export function profileDialog(state, id, week = startWeek) {
   const booking = occupancy(state, week, [id]);
   const participation = [...new Set(state.bookings.filter((item) => item.person === id && item.project).map((item) => item.project))];
   return [member.name, `<div class="meta">${avatar(id)}<strong>${member.job}</strong>${areaBadge(areaForPerson(id))}</div>
-  ${details([['Kompetenzen', member.skills], ['Wochenkapazität', member.capacity + ' h'], [kw(week) + ' verplant', booking.hours + ' h'], ['Verfügbar in ' + kw(week), Math.max(0, booking.capacity - booking.hours) + ' h']])}
+  ${details([['Kompetenzen', member.skills], ['Wochenkapazität', booking.capacity + ' h'], [kw(week) + ' verplant', booking.hours + ' h'], ['Verfügbar in ' + kw(week), Math.max(0, booking.capacity - booking.hours) + ' h']])}
   <div><h3>Rollen und Mandate</h3><div class="tags">${ids.map((role) => badge(roleLabel(role), role === 'specialist' ? 'yellow' : 'blue')).join('')}${state.organization.committee.includes(id) ? badge('Koordinationsgremium', 'yellow') : ''}</div></div>
   ${assignments.map((area) => { const assignment = state.organization.areas[area.id]; return `<div><h3>${assignment.lead === id ? 'Fachverantwortung' : 'Fachliche Vertretung'} · ${area.name}</h3><p>${esc(assignment.mandate)}</p></div>`; }).join('')}
   ${led.length ? `<div><h3>Verantwortete Projekte</h3><ul>${led.map((p) => `<li>${projectLink(p)} · ${p.type === 'internal' ? 'Intern' : 'Extern'}</li>`).join('')}</ul></div>` : ''}

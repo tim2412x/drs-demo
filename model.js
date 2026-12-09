@@ -1,6 +1,7 @@
-import { projectTypes, kindOf, deliveryPhases } from './project-types.js?v=7';
-import { areas, draftPackages, people, seed, weeks } from './data.js?v=7';
-import { workflows } from './process-data.js?v=7';
+import { approvalRoles } from './mandates.js?v=8';
+import { projectTypes, kindOf, deliveryPhases } from './project-types.js?v=8';
+import { areas, draftPackages, people, seed, weeks } from './data.js?v=8';
+import { workflows } from './process-data.js?v=8';
 
 export const storageKey = 'drs-demo-v2';
 const legacyKey = 'drs-demo-v1';
@@ -12,10 +13,12 @@ export const membersOf = (area) => people.filter((item) => item.area === area);
 export const isConfirmed = (state, booking) => !booking.project || project(state, booking.project)?.contract === 'confirmed';
 export const nextId = () => globalThis.crypto.randomUUID();
 
+export const weeklyCapacity = (state,id) => state.organization.limits?.[id]?.capacity ?? person(id).capacity;
+
 export function userRoles(state, id) {
   const available = ['employee'];
-  if (state.projects.some((item) => item.owner === id) || state.organization.committee.includes(id)) available.push('project');
-  if (Object.values(state.organization.areas).some((item) => item.lead === id || item.deputy === id)) available.push('specialist');
+  if (state.biopack?.lead===id || state.projects.some((item) => item.owner === id) || state.organization.committee.includes(id)) available.push('project');
+  if (Object.keys(state.organization.areas).some(area=>approvalRoles(state,area).includes(id)) || Object.values(state.organization.areas).some((item) => item.lead === id || item.deputy === id)) available.push('specialist');
   if (id === 'robin') available.push('executive');
   return available;
 }
@@ -99,7 +102,7 @@ export function records(state, week, personIds) {
 }
 
 export function occupancy(state, week, personIds, includeTentative = true) {
-  const capacity = personIds.reduce((total, id) => total + person(id).capacity, 0);
+  const capacity = personIds.reduce((total, id) => total + weeklyCapacity(state,id), 0);
   const items = records(state, week, personIds);
   const confirmed = items.filter((item) => isConfirmed(state, item)).reduce((sum, item) => sum + item.hours, 0);
   const tentative = items.filter((item) => !isConfirmed(state, item)).reduce((sum, item) => sum + item.hours, 0);
@@ -122,7 +125,7 @@ export function bookingOptions(state, booking) {
   return weeks
     .filter((week) => week.index !== booking.week && Math.abs(week.index - booking.week) === 1 && week.from <= p.due)
     .filter((week) => week.index >= (p.phases.find((phase) => phase.stage === 6)?.end ?? 0))
-    .filter((week) => occupancy(state, week.index, [booking.person], false).hours + booking.hours <= person(booking.person).capacity);
+    .filter((week) => occupancy(state, week.index, [booking.person], false).hours + booking.hours <= weeklyCapacity(state,booking.person));
 }
 
 export function moveBooking(state, booking, week) {
@@ -172,7 +175,7 @@ export function decisionMandate(state, decision) {
     const task = state.tasks.find((item) => item.id === decision.task);
     const area = areaOf(task.department);
     const assignment = state.organization.areas[area?.id];
-    const reviewers = [assignment?.lead, assignment?.deputy].filter((id) => id && id !== p.owner && id !== task.owner);
+    const reviewers = approvalRoles(state,area?.id).filter((id) => id && id !== p.owner && id !== task.owner);
     return { level: 'yellow', label: 'Gelb', role: 'Fachverantwortung', owner: reviewers.map((id) => person(id).name).join(' / ') || 'Unabhängige Vertretung festlegen',
       allowed: state.role === 'specialist' && reviewers.includes(state.actor) };
   }

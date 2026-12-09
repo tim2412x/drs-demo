@@ -1,7 +1,8 @@
-import { deliveryPhases, kindOf, projectTypes } from './project-types.js?v=7';
-import { bioSteps, biopackId } from './biopack-data.js?v=7';
-import { caseData, caseLead, shippingLimit } from './biopack-model.js?v=7';
-import { addHistory, membersOf, person, projectTeam, stepsFor } from './model.js?v=7';
+import { approvalRoles } from './mandates.js?v=8';
+import { deliveryPhases, kindOf, projectTypes } from './project-types.js?v=8';
+import { bioSteps, biopackId } from './biopack-data.js?v=8';
+import { caseData, caseLead, shippingLimit } from './biopack-model.js?v=8';
+import { addHistory, membersOf, person, projectTeam, stepsFor } from './model.js?v=8';
 
 const machine = [
   ['sales','self','Kundenanfrage erfasst'], ['engineering','project','Lastenheft abgestimmt'],
@@ -61,11 +62,11 @@ function partialChecks(state,p,index,lead,cursor,record) {
     : p.workflow === 'machine' && !deliveryPhases(p) && index === 6 ? ['cabinet','plc'].filter(area=>relevant.includes(area)) : [];
   return extra.map(area=>{
     const candidates=operators(area,state,p,lead);
-    const auth=state.organization.areas[area];
-    const valid=candidates.filter(m=>[auth.lead,auth.deputy].some(id=>id && id!==m.id && id!==lead));
+    const reviewersForArea=approvalRoles(state,area);
+    const valid=candidates.filter(m=>reviewersForArea.some(id=>id && id!==m.id && id!==lead));
     const memo=record.parts?.[area] || {}, signed=memo.signed;
     const worker=valid.find(m=>m.id===memo.worker)?.id || valid[0]?.id || candidates[0].id;
-    const reviewers=[auth.lead,auth.deputy].filter(id=>id && id!==worker && id!==lead);
+    const reviewers=reviewersForArea.filter(id=>id && id!==worker && id!==lead);
     const reviewer=reviewers.includes(memo.reviewer)?memo.reviewer:reviewers[0];
     const output=area==='plc'?'SPS-Signale und Testergebnisse geprüft':'Elektrische Prüfung und Übergabeprotokoll geprüft';
     return {index,part:area,title:area==='plc'?'SPS-Prüfung':'Elektrische Prüfung',output,worker:signed?.worker||worker,area,
@@ -87,8 +88,8 @@ export function phasePlan(state, p) {
     const record = p.phaseRoles?.[index] || {};
     let candidates = operators(group, state, p, lead);
     if (policy === 'technical') {
-      const auth = state.organization.areas[person(candidates[0].id).area];
-      const independent = candidates.filter(m => [auth.lead,auth.deputy].some(id => id && id !== lead && id !== m.id));
+      const reviewersForArea = approvalRoles(state,person(candidates[0].id).area);
+      const independent = candidates.filter(m => reviewersForArea.some(id => id && id !== lead && id !== m.id));
       if (independent.length) candidates = independent;
     }
     const worker = candidates.find(mem => mem.id === record.worker)?.id || candidates[0]?.id;
@@ -99,9 +100,9 @@ export function phasePlan(state, p) {
     if (policy === 'technical' || policy === 'engineering') {
       role = 'specialist';
       const reviewArea = policy === 'engineering' ? 'engineering' : area;
-      const auth = state.organization.areas[reviewArea];
+      const reviewersForArea = approvalRoles(state,reviewArea);
       // Before order, the engineering specialist may review the sales team's requirements.
-      reviewers = [auth?.lead, auth?.deputy].filter(id => id && id !== worker && (policy === 'engineering' || id !== lead));
+      reviewers = reviewersForArea.filter(id => id && id !== worker && (policy === 'engineering' || id !== lead));
     }
     const reviewer = reviewers.includes(record.reviewer) ? record.reviewer : reviewers[0];
     const signed = record.signed;

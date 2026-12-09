@@ -1,9 +1,9 @@
-import { phaseNotice } from './phase-view.js?v=7';
-import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=7';
-import { people } from './data.js?v=7';
-import { archive, caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, caseWeek, dateOfStep, makeSchedule, projectNumbers, rate, shippingLimit } from './biopack-model.js?v=7';
-import { areaForPerson, person } from './model.js?v=7';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, hero, icon, money, notice, option, panel, textButton } from './ui.js?v=7';
+import { phaseNotice } from './phase-view.js?v=8';
+import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=8';
+import { people } from './data.js?v=8';
+import { archive, caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, caseWeek, dateOfStep, makeSchedule, projectNumbers, rate, shippingLimit } from './biopack-model.js?v=8';
+import { areaForPerson, person } from './model.js?v=8';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, hero, icon, money, notice, option, panel, textButton } from './ui.js?v=8';
 
 const labels = ['E-Mail-Eingang simulieren', 'Machbarkeit bestätigen', 'Lastenheft bestätigen', 'Kapazitätsplan übernehmen', 'Kalkulation bestätigen', 'Freigabe dokumentieren', 'Angebotsversand vermerken', 'Auftrag erfassen', 'Konstruktion bestätigen', 'Kundenfreigabe dokumentieren', 'Beschaffung bestätigen', 'Prototyp abnehmen', 'Elektrik und SPS bestätigen', 'Factory Acceptance bestätigen', 'Aufbau bestätigen', 'Produktionsanlauf dokumentieren', 'Kundenabnahme bestätigen', 'Projekt abschließen'];
 const groups = [{ title: 'Anfrage bis Angebot', from: 0, to: 7 }, { title: 'Auftrag und Umsetzung', from: 7, to: 13 }, { title: 'Übergabe und Abschluss', from: 13, to: bioSteps.length }];

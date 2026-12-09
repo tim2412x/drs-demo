@@ -1,12 +1,12 @@
-import { projectTypes } from './project-types.js?v=7';
-import { bioSteps } from './biopack-data.js?v=7';
-import { caseData } from './biopack-model.js?v=7';
-import { phaseNotice } from './phase-view.js?v=7';
-import { biopackId } from './biopack-data.js?v=7';
-import { areas, statuses, weeks } from './data.js?v=7';
-import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=7';
-import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=7';
-import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=7';
+import { projectTypes } from './project-types.js?v=8';
+import { bioSteps } from './biopack-data.js?v=8';
+import { caseData } from './biopack-model.js?v=8';
+import { phaseNotice } from './phase-view.js?v=8';
+import { biopackId } from './biopack-data.js?v=8';
+import { areas, statuses, weeks } from './data.js?v=8';
+import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=8';
+import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=8';
+import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=8';
 
 const navGroups = [
   ['Planung', [['dashboard', 'Dashboard', 'dashboard'], ['kalender', 'Projektkalender', 'calendar'], ['projekte', 'Projekte', 'folder'], ['whiteboard', 'Whiteboard', 'board']]],

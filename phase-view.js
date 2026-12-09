@@ -1,9 +1,9 @@
-import { projectTypes, kindOf } from './project-types.js?v=7';
-import { sources, afterSales } from './project-sources.js?v=7';
-import { bioSteps, biopackId } from './biopack-data.js?v=7';
-import { areaOf, person } from './model.js?v=7';
-import { canSign, canStaff, currentPhase, ownerRole, phasePlan } from './phase-plan.js?v=7';
-import { button, date, esc, icon, option } from './ui.js?v=7';
+import { projectTypes, kindOf } from './project-types.js?v=8';
+import { sources, afterSales } from './project-sources.js?v=8';
+import { bioSteps, biopackId } from './biopack-data.js?v=8';
+import { areaOf, person } from './model.js?v=8';
+import { canSign, canStaff, currentPhase, ownerRole, phasePlan } from './phase-plan.js?v=8';
+import { button, date, esc, icon, option } from './ui.js?v=8';
 
 const spot = (index,p) => `data-id="${esc(p.id)}" data-index="${index}"`;
 const attrs = (row,p) => spot(row.index,p) + (row.part ? ` data-part="${row.part}"` : '');

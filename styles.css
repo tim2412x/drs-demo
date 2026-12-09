@@ -592,3 +592,57 @@ fieldset legend { padding: 0 4px; color: var(--muted); font-size: .82rem; font-w
 .type-catalog>div { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px;padding:0 16px 16px }
 .type-catalog h3 { margin:0;font-size:.95rem }
 .type-catalog p { color:#526967;margin:.3rem 0;font-size:.82rem }
+
+/* The office envelope follows the supplied floor plan; the hall is a separate building. */
+.fp-board { --wall:#617776; --paper:#f9fbf7; color:#203e40; }
+.fp-heading,.fp-inside header,.fp-inside footer,.fp-load,.fp-map-title { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.fp-heading { margin:10px 0 16px;flex-wrap:wrap; }
+.fp-heading h2,.fp-heading p,.fp-legend h3,.fp-legend p,.fp-inside h3 { margin:0; }
+.fp-heading p,.fp-legend p,.fp-inside small { color:#526a6b;font-size:.81rem; }
+.fp-heading label { display:grid;gap:3px;font-size:.75rem;font-weight:650; }
+.fp-workspace { display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,24vw,310px);align-items:start;gap:14px; }
+.fp-canvas { padding:clamp(7px,1.3vw,20px);background-color:#edf2ed;background-image:radial-gradient(#bacbc1 0.7px,transparent 0.7px);background-size:10px 10px;border:1px solid #c8d6cf;border-radius:12px; }
+.fp-map-title { font-weight:700;font-size:1.04rem;margin-bottom:8px; }
+.fp-map-title span { margin-right:40%;font-size:.68rem;color:#596e68; }
+.fp-building { display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:auto auto 1fr auto auto;gap:0; }
+.fp-room,.fp-kitchen,.fp-wc,.fp-meeting,.fp-passage,.fp-stair { border:1.5px solid var(--wall);background:var(--paper);min-width:0; }
+.fp-room { padding:8px;position:relative; }
+.fp-room:after { content:'';position:absolute;bottom:-2px;right:13%;width:18px;height:7px;border-top:1px solid #849c97;border-left:1px solid #849c97;border-radius:9px 0 0;background:var(--paper); }
+.fp-room h3,.fp-kitchen,.fp-wc,.fp-meeting,.fp-passage,.fp-stair { font-size:.72rem;letter-spacing:.025em;font-weight:650;color:#4d6661; }
+.fp-room h3 { margin:0 0 7px; }
+.fp-bureau { grid-area:1/1/3/5; }
+.fp-passage { grid-area:1/5/3/7; }
+.fp-kitchen { grid-area:1/7/2/11; }
+.fp-wc { grid-area:2/8/3/11; }
+.fp-open { grid-area:3/1/5/6;border-right:0; }
+.fp-stair { grid-area:3/6/5/7;border-left:0;writing-mode:vertical-rl; }
+.fp-stair i { width:16px;height:44px;background:repeating-linear-gradient(#879990 0 1px,transparent 1px 5px);border:1px solid #879990; }
+.fp-kitchen,.fp-wc,.fp-meeting,.fp-passage,.fp-stair { display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px; }
+.fp-meeting { grid-area:3/7/4/11;flex-direction:column;background:#f2f4ee; }
+.fp-meeting i { display:block;width:45%;height:46px;border:1px solid #9fae9f;border-radius:15px;background:#dfe6dc;box-shadow:-7px 0 0 -3px #aebfb2,7px 0 0 -3px #aebfb2; }
+.fp-assist { grid-area:4/7/5/9; }.fp-chief { grid-area:4/9/5/11; }
+.fp-extension { grid-area:5/1/6/6; }.fp-hall { margin-top:19px;border:2px solid var(--wall);background:#eff4ed; }
+.fp-desks { display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px; }
+.fp-seat { position:relative;display:grid;align-content:center;gap:1px;min-width:0;min-height:41px;border:1px solid #aebeb5;border-radius:5px;background:#fff;color:#25443e;padding:4px 4px 6px;text-align:left;cursor:grab;line-height:1.16; }
+.fp-person-name { font-weight:650;font-size:.72rem;overflow-wrap:anywhere; }
+.fp-seat small { font-size:.61rem;color:#4f6860; }
+.fp-seat i { position:absolute;bottom:1px;left:2px;right:2px;height:3px;background:linear-gradient(to right,var(--ink) var(--used),#e2e8e2 var(--used)); }
+.fp-seat.vacant { color:#698075;background:transparent;border-style:dashed;font-size:.66rem; }
+.fp-seat[data-verdict=over] { background:#ffdcd6;border:2px solid #b42d29; }
+.fp-seat[data-verdict=locked] { background:#fae3e1;border:1px dashed #aa514d; }.fp-seat[data-verdict=locked]:after { content:'🔒';position:absolute;right:1px;bottom:3px;font-size:.6rem; }
+.fp-seat[data-verdict=ok] { border-color:#358269; }.fp-seat:focus-visible,.fp-seat:hover { outline:2px solid #266759;z-index:1; }
+.fp-rail { position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto;display:grid;gap:10px; }
+.fp-inspector,.fp-legend,.org-register { border:1px solid #cddad4;background:white;border-radius:9px;padding:12px; }
+.fp-empty { font-size:.83rem;color:#506965; }.fp-inside header { align-items:flex-start; }
+.fp-inside button:not(.fp-note) { background:#f0f5f2;color:#23483f;border:1px solid #bfd0c5;border-radius:5px;padding:4px 7px;cursor:pointer; }
+.fp-load { font-size:.8rem;margin-top:8px; }.fp-inside meter { display:block;width:100%;margin-bottom:6px; }
+.fp-group { --paper:#e2eefb;--edge:#4275aa; }.fach { --paper:#e2eefb;--edge:#4275aa; }.projekt { --paper:#eee5fc;--edge:#8662ab; }.aufgabe { --paper:#e0f2e5;--edge:#46805e; }.strategie { --paper:#ffead8;--edge:#bf7036; }
+.fp-group { margin:7px 0;border-left:3px solid var(--edge);padding-left:7px; }
+.fp-group summary,.fp-group>strong { font-size:.8rem;font-weight:700;cursor:pointer; }.fp-group small { font-weight:500; }
+.fp-note,.fp-flight { display:block;width:100%;text-align:left;background:var(--paper);border:0;border-left:2px solid var(--edge);border-radius:1px 5px 5px 1px;padding:6px 8px;margin:4px 0;color:#233c39;cursor:grab; }
+.fp-note b,.fp-note small { display:block;font-size:.76rem; }.fp-note small { font-size:.69rem;color:#53625e; }
+.fp-flight { position:fixed;z-index:9999;pointer-events:none;width:max-content;max-width:220px; }
+.fp-status:not(:empty) { position:sticky;bottom:8px;padding:9px 12px;border-radius:6px;background:#213e3b;color:white;z-index:5;font-size:.8rem; }
+.fp-warning { color:#972c26;background:#fff0eb;padding:10px; }.org-register { margin-top:15px; }.org-register>summary { cursor:pointer;font-weight:650; }
+@media(max-width:1050px){.fp-workspace { grid-template-columns:minmax(0,1fr) 215px;gap:7px; }.fp-room{padding:5px}.fp-open .fp-desks,.fp-extension .fp-desks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.fp-workspace{grid-template-columns:1fr}.fp-rail{position:static;max-height:none}.fp-inspector:has(.fp-inside){border:2px solid #609683}.fp-person-name{font-size:.66rem}.fp-seat{min-height:40px}.fp-canvas{padding:6px}.fp-desks{gap:3px}}

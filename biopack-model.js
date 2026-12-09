@@ -1,6 +1,6 @@
-import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=7';
-import { weeks, weekStart } from './data.js?v=7';
-import { addHistory, areaForPerson, occupancy, person, project, staffedPeople } from './model.js?v=7';
+import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=8';
+import { weeks, weekStart } from './data.js?v=8';
+import { addHistory, areaForPerson, occupancy, person, project, weeklyCapacity, staffedPeople } from './model.js?v=8';
 
 const day = 86400000;
 export const shippingLimit = 85000;
@@ -31,7 +31,7 @@ export function archive(state) {
   return [completed, ...archivedProjects];
 }
 
-export function estimate(refs, lead) {
+export function estimate(refs, lead, designer='nina') {
   const selected = archivedProjects.filter((row) => refs.includes(row.id));
   const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
   const groups = packages.map((group, index) => {
@@ -40,10 +40,10 @@ export function estimate(refs, lead) {
     const weights = group.crew.reduce((sum, row) => sum + row[2], 0);
     let used = 0;
     const plan = group.crew.map(([step, id, weight], index) => {
-      const member = id === 'lea' ? lead : id;
+      const member = id === 'lea' ? lead : step === 8 && id === 'nina' ? designer : id;
       const h = index === group.crew.length - 1 ? hours - used : Math.floor(hours * weight / weights);
       used += h;
-      return { step, person: member, hours: h, amount: h * rate(member) };
+      return { step, note: id === 'lea' ? 'p-biopack' : step===8 && id==='nina' ? 'bio-design' : '', person: member, hours: h, amount: h * rate(member) };
     });
     return { ...group, sourceHours, hours, plan, labor: plan.reduce((sum, row) => sum + row.amount, 0) };
   });
@@ -56,7 +56,7 @@ export function estimate(refs, lead) {
 
 export function workingEstimate(state) {
   const data = caseData(state);
-  return estimate(data.refs, caseLead(state));
+  return estimate(data.refs, caseLead(state), caseProject(state)?.phaseRoles?.[8]?.worker);
 }
 
 export function caseActor(state, step = caseData(state).cursor) {
@@ -120,14 +120,14 @@ export function makeSchedule(state) {
     const first = Math.max(2, last - span + 1);
     let remaining = row.hours;
     for (let week = first; week <= last; week++) {
-      const key = keyOf(row.person, week);
+      const key = keyOf(row.person, week) + (row.note ? '-'+row.note : '');
       const current = rows.get(key);
       const plannedElsewhere = occupancy(state, week, [row.person], true).items.filter((item) => item.project !== caseId).reduce((sum, item) => sum + item.hours, 0);
-      const available = Math.max(0, person(row.person).capacity - plannedElsewhere - (current?.hours || 0));
+      const available = Math.max(0, weeklyCapacity(state,row.person) - plannedElsewhere - [...rows.values()].filter(b=>b.person===row.person && b.week===week).reduce((sum,b)=>sum+b.hours,0));
       const target = Math.ceil(remaining / (last - week + 1));
       const hours = week === last ? remaining : Math.min(target, available);
       if (!hours) continue;
-      rows.set(key, { id: 'biopack-slot-' + key, project: caseId, person: row.person, week, hours: (current?.hours || 0) + hours, label: 'BioPack · geplante Projektzeit', available: available + (current?.hours || 0) });
+      rows.set(key, { id: 'biopack-slot-' + key, project: caseId, note: row.note, person: row.person, week, hours: (current?.hours || 0) + hours, label: 'BioPack · geplante Projektzeit', available: available + (current?.hours || 0) });
       remaining -= hours;
     }
   }
@@ -136,7 +136,7 @@ export function makeSchedule(state) {
 
 export function syncCaseBookings(state) {
   const schedule = makeSchedule(state);
-  state.bookings = state.bookings.filter((item) => item.project !== biopackId).concat(schedule.map(({ available, ...entry }) => entry));
+  state.bookings = state.bookings.filter((item) => !item.id.startsWith('biopack-slot-')).concat(schedule.map(({ available, ...entry }) => entry));
 }
 
 export function completeCaseStep(state, actor, role, lead = '', note = '') {

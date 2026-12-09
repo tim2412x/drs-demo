@@ -1,8 +1,8 @@
-import { biopackId, mail } from './biopack-data.js?v=7';
-import { person } from './model.js?v=7';
-import { projectTypes, kindOf } from './project-types.js?v=7';
-import { phasePlan } from './phase-plan.js?v=7';
-import { esc, details, button, badge, date } from './ui.js?v=7';
+import { biopackId, mail } from './biopack-data.js?v=8';
+import { person } from './model.js?v=8';
+import { projectTypes, kindOf } from './project-types.js?v=8';
+import { phasePlan } from './phase-plan.js?v=8';
+import { esc, details, button, badge, date } from './ui.js?v=8';
 
 const channels = { mail: 'E-Mail-Plugin', requirements: 'Anforderungen', files: 'Projektdateien', crm: 'CRM-Vorgang' };
 

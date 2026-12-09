@@ -31,6 +31,12 @@ Für die Vorführung [BioPack in der Konstruktion](https://tim2412x.github.io/dr
 5. **KI im Prozess.** Unter **Prozesse & KI** oder direkt am Projekt und an der Aufgabe einen Arbeitsschritt öffnen. Beispiel **Bestellung vorbereiten** zeigt Eingabe, KI-Entwurf und menschliche Freigabe. Unter **Führung im Alltag** erklärt die Entscheidungsampel, welche Rolle selbst entscheidet, fachlich abstimmt oder eskaliert.
 6. **Ressourcenkonflikt.** Im Projektkalender den Vega-Einsatz in KW 08 vorziehen. Sven Adler steigt auf 48 von 40 Stunden. Das Koordinationsgremium kann die Verschiebung nach KW 09 begründen und bestätigen. Der Kundentermin bleibt bestehen.
 
+## Organisation im Grundriss
+
+Unter **Organisation** zeigt der Plan alle 38 Personen in Bürogebäude und Konstruktionshalle. Eine Person anklicken, um ihre gruppierten Post-its und persönlichen Limits zu sehen. Namen lassen sich auf freie Plätze ziehen oder nach Bestätigung tauschen. Auf Touchgeräten funktioniert auch „Platz wechseln“.
+
+Ein Post-it aus der rechten Legende oder einer Personenkarte auf die Zielperson ziehen. Alternativ Post-it und Zielperson anklicken. Die Vorschau zeigt je Kalenderwoche die betroffenen Stunden, rote Plätze und gesperrte Fachbereiche. Die zuständige Rolle bestätigt die Übergabe. Bei einem überschrittenen Limit ist eine Begründung erforderlich. In den Personeneinstellungen lassen sich Wochenkapazität, vier Kategorienlimits und Wochenaufwände für dauerhafte Mandate bearbeiten.
+
 ## BioPack-Vorführprojekt
 
 Im Dashboard **BioPack-Vorführprojekt öffnen** anklicken und zur **Projektakte** wechseln. Die 18 Arbeitsschritte lassen sich einzeln ansehen oder in Reihenfolge bestätigen. Die Demo zeigt die zuständige Person und bietet den Rollenwechsel direkt am Schritt an.
