@@ -1,7 +1,7 @@
-import { approvalRoles } from './mandates.js?v=8';
-import { projectTypes, kindOf, deliveryPhases } from './project-types.js?v=8';
-import { areas, draftPackages, people, seed, weeks } from './data.js?v=8';
-import { workflows } from './process-data.js?v=8';
+import { approvalRoles } from './mandates.js?v=9';
+import { projectTypes, kindOf, deliveryPhases } from './project-types.js?v=9';
+import { areas, draftPackages, people, seed, weeks } from './data.js?v=9';
+import { workflows } from './process-data.js?v=9';
 
 export const storageKey = 'drs-demo-v2';
 const legacyKey = 'drs-demo-v1';
@@ -205,6 +205,12 @@ export function partnerCandidate(state, week) {
 }
 
 export function stepsFor(p) {
+  if (p.planSteps) {
+    const standard=stepsFor({...p,planSteps:undefined});
+    return p.planSteps.map(row=>({...((row.base!=null && standard[row.base]) || {
+      when:'Die vorherige Phase ist abgeschlossen.',assist:'Prüfpunkte zusammenstellen.',example:'Ergebnis und offene Punkte im Projekt dokumentieren.',human:'Die Projektleitung bestätigt das Ergebnis.',owner:'Projektverantwortung'
+    }),title:row.title}));
+  }
   const base = (workflows[p.workflow] || workflows.machine).steps;
   const phases = deliveryPhases(p);
   if (!phases) return base;

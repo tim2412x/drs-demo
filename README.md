@@ -18,7 +18,9 @@ Die Kurzführung arbeitet mit wiederholbaren Beispielsituationen. Der ausführli
 
 ## Verantwortung im Projekt
 
-Jedes Projekt öffnet mit dem **Verantwortungsverlauf**. Die waagerechte Achse zeigt die Projektphasen, die Zeilen die beteiligten Fachbereiche. Die durchgezogene Linie mit Kreisen verbindet die Personen für die Ausführung. Die gestrichelte Linie mit Rauten zeigt die Freigaben. Alle Phasen stehen als auswählbare Karten mit Fachbereich, Ausführung und Freigabe in der Übersicht. Der Verlauf nach Fachbereich lässt sich darunter aufklappen. Die Detailkarte nennt das erforderliche Ergebnis und den Freigabestand.
+Unter **Neues Projekt anlegen** eine Beispiel-E-Mail auswählen oder ein Telefonat erfassen, die Projektart wählen und die Standardphasen anpassen. Das Projekt öffnet im Arbeitsbereich der aktuellen Phase. Dort stehen Kundenanforderungen, CRM-Kontakt, Korrespondenz, Dateien und Freigabe zur Verfügung. Die Kalkulation zeigt Ist-Stunden, Kosten, Erlöse und Ergebnis vergleichbarer Projekte.
+
+Im **Verantwortungsverlauf** sind Ausführung und Freigabe getrennt dargestellt. Die waagerechte Achse zeigt die Projektphasen, die Zeilen die beteiligten Fachbereiche. Die durchgezogene Linie mit Kreisen verbindet die Personen für die Ausführung. Die gestrichelte Linie mit Rauten zeigt die Freigaben. Alle Phasen stehen als auswählbare Karten mit Fachbereich, Ausführung und Freigabe in der Übersicht. Der Verlauf nach Fachbereich lässt sich darunter aufklappen. Die Detailkarte nennt das erforderliche Ergebnis und den Freigabestand.
 
 Für die Vorführung [BioPack in der Konstruktion](https://tim2412x.github.io/drs-demo/#projekt/biopack/plan/8) oder [Atlas in der laufenden Konstruktion](https://tim2412x.github.io/drs-demo/#projekt/p3/plan/4) öffnen. Unter **Besetzung ändern** lassen sich Personen auf zulässige Positionen ziehen oder per Auswahl zuordnen. In der fälligen Phase das Ergebnis aus der zuständigen Perspektive mit Prüfvermerk bestätigen. Bei Kombination aus Schaltschrank und SPS sind die erforderlichen Teilprüfungen sichtbar. Anschließend lässt sich der Geschäftsprozess in der Projektakte fortsetzen. Bereits signierte Phasen bewahren ihre Besetzung und den Prüfvermerk.
 
@@ -35,7 +37,7 @@ Für die Vorführung [BioPack in der Konstruktion](https://tim2412x.github.io/dr
 
 Unter **Organisation** zeigt der Plan alle 38 Personen in Bürogebäude und Konstruktionshalle. Eine Person anklicken, um ihre gruppierten Post-its und persönlichen Limits zu sehen. Namen lassen sich auf freie Plätze ziehen oder nach Bestätigung tauschen. Auf Touchgeräten funktioniert auch „Platz wechseln“.
 
-Ein Post-it aus der rechten Legende oder einer Personenkarte auf die Zielperson ziehen. Alternativ Post-it und Zielperson anklicken. Die Vorschau zeigt je Kalenderwoche die betroffenen Stunden, rote Plätze und gesperrte Fachbereiche. Die zuständige Rolle bestätigt die Übergabe. Bei einem überschrittenen Limit ist eine Begründung erforderlich. In den Personeneinstellungen lassen sich Wochenkapazität, vier Kategorienlimits und Wochenaufwände für dauerhafte Mandate bearbeiten.
+Rechts stehen die noch offenen Post-its und der Verteilungsfortschritt. Zugeordnete Post-its lassen sich aus der Personenkarte oder der aufklappbaren Verteilungsübersicht auf eine andere Person ziehen. Alternativ Post-it und Zielperson anklicken. Die Vorschau zeigt je Kalenderwoche die betroffenen Stunden, rote Plätze und gesperrte Fachbereiche. Die zuständige Rolle bestätigt die Übergabe. Bei einem überschrittenen Limit ist eine Begründung erforderlich. In den Personeneinstellungen lassen sich Wochenkapazität, vier Kategorienlimits und Wochenaufwände für dauerhafte Mandate bearbeiten.
 
 ## BioPack-Vorführprojekt
 

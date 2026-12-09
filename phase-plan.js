@@ -1,8 +1,8 @@
-import { approvalRoles } from './mandates.js?v=8';
-import { deliveryPhases, kindOf, projectTypes } from './project-types.js?v=8';
-import { bioSteps, biopackId } from './biopack-data.js?v=8';
-import { caseData, caseLead, shippingLimit } from './biopack-model.js?v=8';
-import { addHistory, membersOf, person, projectTeam, stepsFor } from './model.js?v=8';
+import { approvalRoles } from './mandates.js?v=9';
+import { deliveryPhases, kindOf, projectTypes } from './project-types.js?v=9';
+import { bioSteps, biopackId } from './biopack-data.js?v=9';
+import { caseData, caseLead, shippingLimit } from './biopack-model.js?v=9';
+import { addHistory, membersOf, person, projectTeam, stepsFor } from './model.js?v=9';
 
 const machine = [
   ['sales','self','Kundenanfrage erfasst'], ['engineering','project','Lastenheft abgestimmt'],
@@ -59,7 +59,7 @@ function operators(group, state, p, lead) {
 function partialChecks(state,p,index,lead,cursor,record) {
   const relevant = projectTeam(state,p).map(id => person(id).area);
   const extra = p.id === biopackId ? ({12:['plc'],13:['cabinet','plc'],14:['plc']}[index] || [])
-    : p.workflow === 'machine' && !deliveryPhases(p) && index === 6 ? ['cabinet','plc'].filter(area=>relevant.includes(area)) : [];
+    : p.workflow === 'machine' && !deliveryPhases(p) && (p.planSteps ? p.planSteps[index]?.base : index) === 6 ? ['cabinet','plc'].filter(area=>relevant.includes(area)) : [];
   return extra.map(area=>{
     const candidates=operators(area,state,p,lead);
     const reviewersForArea=approvalRoles(state,area);
@@ -80,8 +80,9 @@ export function phasePlan(state, p) {
   const steps = special ? bioSteps : stepsFor(p);
   const phases = deliveryPhases(p);
   const area = projectTypes[kindOf(p)].area || 'delivery';
-  const plan = special ? bio : phases ? [...base.slice(0, 4), ...phases.map((title, i) =>
+  const standard = special ? bio : phases ? [...base.slice(0, 4), ...phases.map((title, i) =>
     [area, i === phases.length - 1 ? 'project' : 'technical', 'Prüfvermerk und Ergebnis zu „' + title + '“ dokumentiert'])] : base;
+  const plan=p.planSteps ? p.planSteps.map(r=>r.base!=null && standard[r.base] || ['management','project','Ergebnis für „'+r.title+'“ dokumentiert']) : standard;
   const cursor = currentPhase(state,p);
   const lead = special ? caseLead(state) : p.owner;
   return plan.map(([group, policy, output], index) => {

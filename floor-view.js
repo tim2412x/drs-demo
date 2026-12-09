@@ -1,8 +1,8 @@
-import {people,weeks} from './data.js?v=8';
-import {occupancy,person,project} from './model.js?v=8';
-import {esc,kw,option} from './ui.js?v=8';
-import {categories,defaults} from './mandates.js?v=8';
-import {rooms,seats,limits,notes,assessment,transfers,canTransfer,transfer} from './floor-model.js?v=8';
+import {people,weeks} from './data.js?v=9';
+import {occupancy,person,project} from './model.js?v=9';
+import {esc,kw,option} from './ui.js?v=9';
+import {categories,defaults} from './mandates.js?v=9';
+import {rooms,seats,limits,notes,assessment,transfers,canTransfer,transfer} from './floor-model.js?v=9';
 
 const ui={week:5,pinned:'',hover:'',active:'',moving:'',drag:false,source:null};
 const groupName=k=>categories[k];
@@ -28,14 +28,21 @@ function room(s,[key,label,ids,cols],layout) {
   }).join('')}</div></section>`;
 }
 export function floorView(s) {
+  ui.pinned=ui.hover=ui.active=ui.moving='';ui.drag=false;
   const list=notes(s),layout=seats(s),section=id=>room(s,rooms.find(r=>r[0]===id),layout);
+  const open=list.filter(n=>!n.owner),assigned=list.filter(n=>n.owner);
+  const groups=(items,expanded)=>Object.entries(categories).map(([k,label])=>{
+    const group=items.filter(n=>n.cat===k);
+    return group.length ? `<details class="fp-group ${k}" ${expanded?'open':''}><summary>${label} <small>${group.length}</small></summary>${group.map(n=>sticky(s,n)).join('')}</details>` : '';
+  }).join('');
   return `<section class="fp-board"><header class="fp-heading"><div><h2>Arbeitsplätze & Zuständigkeiten</h2><p>Personen auf Plätze ziehen. Verantwortlichkeiten als Post-it einer Person zuordnen.</p></div><label>Planungswoche<select data-floor-week>${weeks.map(w=>option(w.index,kw(w.index),ui.week)).join('')}</select></label></header>
   <div class="fp-workspace"><div class="fp-canvas"><div class="fp-map-title">Bürogebäude <span>▾ Eingang</span></div><div class="fp-building">
     ${section('bureau')}<div class="fp-passage">Flur</div><div class="fp-kitchen">Küche</div><div class="fp-wc">WC</div>
     ${section('open')}<div class="fp-stair"><i></i>Treppe</div><div class="fp-meeting"><span>Konferenz</span><i></i></div>${section('assist')}${section('chief')}${section('extension')}</div>
     ${section('hall')}</div>
-    <aside class="fp-rail"><div class="fp-inspector">${inspector(s,ui.pinned||ui.hover,list)}</div><section class="fp-legend"><h3>Verantwortlichkeiten</h3><p>Post-it ziehen oder auswählen und Person anklicken.</p>
-    ${Object.entries(categories).map(([k,label])=>`<details class="fp-group ${k}" open><summary>${label} <small>${list.filter(n=>n.cat===k).length}</small></summary>${list.filter(n=>n.cat===k).map(n=>sticky(s,n)).join('')}</details>`).join('')}</section></aside>
+    <div class="fp-inspector" role="region" aria-label="Personenkarte" hidden></div>
+    <aside class="fp-rail"><section class="fp-legend"><h3>Noch zu verteilen <span>${open.length}</span></h3><p role="status">${open.length ? assigned.length+' von '+list.length+' zugeordnet' : 'Fertig · alle Zuständigkeiten sind verteilt.'}</p><progress value="${assigned.length}" max="${list.length||1}" aria-label="Verteilungsfortschritt"></progress>
+    ${groups(open,true)}</section><details class="fp-legend"><summary>Verteilte Zuständigkeiten (${assigned.length})</summary>${groups(assigned,false)}</details></aside>
     </div><div class="fp-status" role="status" aria-live="polite"></div></section>`;
 }
 
@@ -43,16 +50,22 @@ export function bindFloor(root,dialog,getState,render,save,showDialog) {
   const board=()=>root.querySelector('.fp-board');
   const status=t=>{const el=board()?.querySelector('.fp-status');if(el) el.textContent=t;};
   let activeNote=null,rows=[],catalog=[],pending=null;
-  const clear=()=>{ui.active='';ui.moving='';ui.drag=false;activeNote=null;board()?.querySelectorAll('[data-verdict]').forEach(x=>{delete x.dataset.verdict;x.removeAttribute('title')});status('');};
+  const clear=()=>{ui.active='';ui.moving='';ui.drag=false;activeNote=null;const card=board()?.querySelector('.fp-inspector');if(card)card.style.pointerEvents='';board()?.querySelectorAll('[data-verdict]').forEach(x=>{delete x.dataset.verdict;x.removeAttribute('title')});status('');};
   function showPerson(id,pin) {
     if(!board()||!person(id))return;
     if(pin) ui.pinned=id;
     ui.hover=id;
-    const card=board().querySelector('.fp-inspector');card.innerHTML=inspector(getState(),id,notes(getState()));
-    if(pin && matchMedia('(max-width:760px)').matches)card.scrollIntoView({block:'start'});
+    const card=board().querySelector('.fp-inspector');
+    const seat=board().querySelector('[data-occupant="'+id+'"]');
+    card.innerHTML=inspector(getState(),id,notes(getState()));card.hidden=false;
+    const rect=seat.getBoundingClientRect(),width=Math.min(300,window.innerWidth-20);
+    card.style.width=width+'px';
+    card.style.left=Math.max(8,rect.right+width+10<innerWidth ? rect.right+6 : rect.left-width-6)+'px';
+    card.style.top=Math.max(8,Math.min(rect.top,innerHeight-card.offsetHeight-8))+'px';
   }
   function selectNote(el) {
     clear(); const s=getState();catalog=notes(s);activeNote=catalog.find(n=>n.key===el.dataset.note);if(!activeNote)return;
+    if(!ui.drag && !el.closest('.fp-inspector'))board().querySelector('.fp-inspector').hidden=true;
     ui.active=activeNote.key;ui.source=el.getBoundingClientRect();rows=transfers(s,activeNote,ui.week);
     for(const seat of board().querySelectorAll('[data-occupant]')){
       const id=seat.dataset.occupant;if(!id || id===activeNote.owner)continue;
@@ -100,26 +113,32 @@ export function bindFloor(root,dialog,getState,render,save,showDialog) {
     ${recurring.length?`<h3>Wochenaufwand ab ${kw(ui.week)}</h3>`+recurring.map(n=>`<label>${esc(n.title)} · h/Woche<input required type="number" min="0" max="40" step=".25" name="${n.key}" value="${s.bookings.find(b=>b.note===n.key&&b.week===ui.week)?.hours||0}"></label>`).join(''):''}<button class="btn primary">Einstellungen speichern</button></form>`]);
   }
   root.addEventListener('pointerover',e=>{const id=e.target.closest('[data-occupant]')?.dataset.occupant;if(id && !ui.pinned && !ui.active && !ui.moving && id!==ui.hover)showPerson(id,false);});
+  root.addEventListener('pointerout',e=>{
+    if(ui.pinned||ui.active||ui.moving||!board())return;
+    if(e.target.closest('[data-occupant],.fp-inspector')&&!e.relatedTarget?.closest?.('[data-occupant],.fp-inspector')){
+      ui.hover='';board().querySelector('.fp-inspector').hidden=true;
+    }
+  });
   root.addEventListener('focusin',e=>{const id=e.target.dataset.occupant;if(id&&!ui.pinned&&!ui.active&&!ui.moving)showPerson(id,false);});
   root.addEventListener('dragstart',e=>{
     const el=e.target.closest('[data-note],[data-seat]');if(!el)return;
-    if(el.dataset.note)selectNote(el);else{clear();ui.moving=el.dataset.occupant;}
+    if(el.dataset.note){selectNote(el);requestAnimationFrame(()=>{const card=board()?.querySelector('.fp-inspector');if(card && ui.drag)card.style.pointerEvents='none';});}else{clear();ui.moving=el.dataset.occupant;}
     if(!ui.active&&!ui.moving)return;ui.drag=true;
     e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ui.active||ui.moving);
   });
   root.addEventListener('dragover',e=>{const seat=e.target.closest('[data-seat]');if(seat&&(ui.active||ui.moving)){e.preventDefault();e.dataTransfer.dropEffect='move';status(seat.title || (ui.moving?'Arbeitsplatz wählen':'Zielperson wählen'));}});
   root.addEventListener('drop',e=>{const el=e.target.closest('[data-seat]');if(!el)return;e.preventDefault();if(ui.moving)moveSeat(el.dataset.seat);else chooseTarget(el.dataset.occupant);});
   root.addEventListener('dragend',()=>{if(ui.drag)clear();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&board()){clear();ui.pinned='';ui.hover='';board().querySelector('.fp-inspector').innerHTML=inspector(getState(),'',[]);}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&board()){clear();ui.pinned='';ui.hover='';board().querySelector('.fp-inspector').hidden=true;}});
   root.addEventListener('change',e=>{if(e.target.matches('[data-floor-week]')){clear();ui.week=Number(e.target.value);render();}});
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-note],[data-seat],[data-floor]');if(!el||!board())return;
-    if(el.dataset.note){if(ui.active===el.dataset.note)clear();else { selectNote(el);if(matchMedia('(max-width:760px)').matches)board().querySelector('.fp-canvas').scrollIntoView(); }return;}
+    if(el.dataset.note){if(ui.active===el.dataset.note)clear();else { selectNote(el);board().querySelector('.fp-inspector').hidden=true;ui.hover=ui.pinned='';if(matchMedia('(max-width:760px)').matches)board().querySelector('.fp-canvas').scrollIntoView(); }return;}
     if(el.dataset.seat){if(ui.moving)moveSeat(el.dataset.seat);else if(ui.active)chooseTarget(el.dataset.occupant);else showPerson(el.dataset.occupant,true);return;}
     const id=el.dataset.member;
     if(el.dataset.floor==='settings')settings(id);
-    if(el.dataset.floor==='move'){clear();ui.moving=id;status('Neuen Arbeitsplatz für '+personName(id)+' wählen.');}
-    if(el.dataset.floor==='close'){ui.pinned='';ui.hover='';board().querySelector('.fp-inspector').innerHTML=inspector(getState(),'',[]);}
+    if(el.dataset.floor==='move'){clear();ui.pinned=ui.hover='';board().querySelector('.fp-inspector').hidden=true;ui.moving=id;status('Neuen Arbeitsplatz für '+personName(id)+' wählen.');}
+    if(el.dataset.floor==='close'){ui.pinned='';ui.hover='';board().querySelector('.fp-inspector').hidden=true;}
     if(el.dataset.floor==='role' && pending){const s=getState();s.actor=id;s.role=el.dataset.role;const prev=pending;save('Perspektive gewechselt.');catalog=notes(s);activeNote=catalog.find(n=>n.key===prev.key);if(activeNote){rows=transfers(s,activeNote,ui.week);chooseTarget(prev.id);}}
   });
   document.addEventListener('submit',e=>{
@@ -136,7 +155,7 @@ export function bindFloor(root,dialog,getState,render,save,showDialog) {
     if(!pending)return;
     const n=notes(s).find(x=>x.key===pending.key),{id,week,owner,source}=pending;
     if(!n || n.owner!==owner || !transfer(s,n,id,week,String(data.get('reason')||''))){form.querySelector('[role=alert]').textContent='Zuordnung geändert. Bitte die Übergabe erneut auswählen.';return;}
-    pending=null;ui.pinned=id;save('Übergeben an '+personName(id)+'.');
+    pending=null;ui.pinned=id;save('Übergeben an '+personName(id)+'.');showPerson(id,true);
     const target=board()?.querySelector('[data-occupant="'+id+'"]');
     if(target && !matchMedia('(prefers-reduced-motion: reduce)').matches){
       const t=target.getBoundingClientRect();const ghost=document.createElement('span');ghost.className='fp-flight '+n.cat;ghost.textContent=n.title;document.body.append(ghost);

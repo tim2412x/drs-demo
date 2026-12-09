@@ -1,5 +1,5 @@
-import { weeks, stages, roles, statuses } from './data.js?v=8';
-import { person } from './model.js?v=8';
+import { weeks, stages, roles, statuses } from './data.js?v=9';
+import { person } from './model.js?v=9';
 
 const symbols = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
@@ -42,7 +42,7 @@ export const details = (entries) => `<dl class="details">${entries.map(([key, va
 export const empty = (message) => `<p class="empty-message">${message}</p>`;
 export const option = (value, label, chosen) => `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(label)}</option>`;
 export const options = (values, chosen) => values.map((value) => option(value, value, chosen)).join('');
-export const newRequest = () => button(icon('plus') + ' Neue Anfrage', 'inquiry', '', 'primary');
+export const newRequest = () => button(icon('plus') + ' Neues Projekt anlegen', 'inquiry', '', 'primary');
 export const notice = (body, color = '') => `<p class="notice ${color}">${body}</p>`;
 export const taskStatus = (task) => badge(task.status, ['', 'blue', 'blue', 'yellow', 'green'][statuses.indexOf(task.status)]);
 export const stageName = (index) => stages[index];

@@ -1,19 +1,21 @@
-import { bindFloor } from './floor-view.js?v=8';
-import { afterSales, sourceDialog } from './project-sources.js?v=8';
-import { projectTypes } from './project-types.js?v=8';
-import { packagesFor } from './model.js?v=8';
-import { canSign, canStaff, currentPhase, editPhase, phasePlan, signPhase } from './phase-plan.js?v=8';
-import { mapHref, phaseSignDialog, phaseView, projectNav } from './phase-view.js?v=8';
-import { changeTourPrice, freshTour, loadTour, storeTour, tourPages, tourView } from './tour.js?v=8';
-import { archivedProjects, bioSteps, biopackId } from './biopack-data.js?v=8';
-import { caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, completeCaseStep, projectNumbers, rate, syncCaseBookings } from './biopack-model.js?v=8';
-import { advancementDialog, archiveDialog, archiveDocumentDialog, archiveView, bioView, estimateDialog, timeDialog } from './biopack-views.js?v=8';
-import { people, seed, statuses, weeks } from './data.js?v=8';
-import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=8';
-import { actionAttrs, button, esc, icon, notice } from './ui.js?v=8';
-import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=8';
-import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=8';
-import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=8';
+import { bindWork, workView, showUploads, clearProjectFiles } from './project-work.js?v=9';
+import { bindIntake } from './project-intake.js?v=9';
+import { bindFloor } from './floor-view.js?v=9';
+import { afterSales, sourceDialog } from './project-sources.js?v=9';
+import { projectTypes } from './project-types.js?v=9';
+import { packagesFor } from './model.js?v=9';
+import { canSign, canStaff, currentPhase, editPhase, phasePlan, signPhase } from './phase-plan.js?v=9';
+import { mapHref, phaseSignDialog, phaseView, projectNav } from './phase-view.js?v=9';
+import { changeTourPrice, freshTour, loadTour, storeTour, tourPages, tourView } from './tour.js?v=9';
+import { archivedProjects, bioSteps, biopackId } from './biopack-data.js?v=9';
+import { caseActor, caseData, caseLead, caseParticipants, casePerspective, caseProject, completeCaseStep, projectNumbers, rate, syncCaseBookings } from './biopack-model.js?v=9';
+import { advancementDialog, archiveDialog, archiveDocumentDialog, archiveView, bioView, estimateDialog, timeDialog } from './biopack-views.js?v=9';
+import { people, seed, statuses, weeks } from './data.js?v=9';
+import { addHistory, areaOf, bookingOptions, canClaimTask, confirmDraft, decisionMandate, inCommittee, isConfirmed, loadState, makeProject, moveBooking, moveStage, nextId, occupancy, ownsProject, partnerCandidate, person, project, stepsFor, storageKey, taskCandidates, taskResponsibility, userRoles } from './model.js?v=9';
+import { actionAttrs, button, esc, icon, notice } from './ui.js?v=9';
+import { calendar, dashboard, decisionsView, layout, projectView, projectsView, whiteboard } from './views.js?v=9';
+import { acceptDialog, briefDialog, cellDialog, conflictDialog, decisionDialog, draftDialog, inquiryDialog, newTaskDialog, offerDialog, resetDialog, rolesDialog, simulationDialog, taskDialog } from './dialogs.js?v=9';
+import { editAreaDialog, editCommitteeDialog, editProjectOwnerDialog, guideView, internalDialog, organizationView, partnerDialog, processesView, processStepDialog, profileDialog, teamDialog } from './organization-views.js?v=9';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -60,7 +62,11 @@ function render() {
   const p = project(state, id);
   function projectPage() {
     if (!p) return projectsView(state);
-    if (!section || section === 'plan') {
+    if (!section || section==='arbeit' || (p.planSteps && section==='akte')) {
+      const idx=/^\d+$/.test(selectedPhase||'')?Number(selectedPhase):undefined;
+      return workView(state,p,idx,location.hash.split('/')[4]);
+    }
+    if (section === 'plan') {
       const picked = /^\d+$/.test(selectedPhase || '') ? Number(selectedPhase) : undefined;
       return phaseView(state,p,picked,mapEditor === p.id + '/' + (picked ?? Math.min(currentPhase(state,p),phasePlan(state,p).length-1)));
     }
@@ -75,6 +81,7 @@ function render() {
   };
   document.title = 'Thomas Automation · ' + (route === 'projekt' && p ? p.name : pageTitles[route]);
   root.innerHTML = layout(state, route, views[route](), tourReturn);
+  showUploads(root);
   const timeline = root.querySelector('.timeline-scroll');
   if (timeline) timeline.scrollLeft = horizontal;
 }
@@ -205,10 +212,12 @@ const clickActions = {
     if (node.dataset.partnerWeek) showDialog(partnerDialog(state, Number(node.dataset.partnerWeek)));
   },
   reset: () => showDialog(resetDialog()),
-  'confirm-reset': () => {
+  'confirm-reset': async () => {
+    let filesCleared=true;
+    try{await clearProjectFiles();}catch{filesCleared=false;}
     state = structuredClone(seed);
     prefs = freshPrefs();
-    save('Ausgangsdaten wiederhergestellt.');
+    save(filesCleared?'Ausgangsdaten wiederhergestellt.':'Ausgangsdaten wiederhergestellt. Lokale Dateianhänge konnten nicht zurückgesetzt werden.');
     go('dashboard');
     const timeline = root.querySelector('.timeline-scroll');
     if (timeline) timeline.scrollLeft = 0;
@@ -297,7 +306,7 @@ const clickActions = {
     render();
     root.querySelector(`[data-action="expand"][data-id="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   },
-  inquiry: () => { if (state.role === 'project') showDialog(inquiryDialog(state.projects.some((item) => item.fromSample))); },
+  inquiry: () => openIntake(),
   'use-inquiry': () => { if (state.role === 'project') showDialog(inquiryDialog(false, true)); },
   'custom-inquiry': () => { if (state.role === 'project') showDialog(inquiryDialog(true)); },
   draft: (node) => {
@@ -434,6 +443,7 @@ const submitActions = {
     if (!completeCaseStep(state, state.actor, state.role, trim(formData, 'lead'), note)) return 'Wechsle vor der Bestätigung zur zuständigen Perspektive.';
     if (cursor === 2) caseProject(state).brief = brief;
     prefs.bioStep = null;
+    if(location.hash.includes('/arbeit/'))go('projekt/'+biopackId);
     save(cursor === bioSteps.length - 1 ? 'Abschlussakte im Projektarchiv gespeichert.' : 'Schritt abgeschlossen.');
   },
   'bio-log': (form, formData) => {
@@ -564,7 +574,7 @@ const submitActions = {
     const area = areaOf(trim(data, 'area'));
     const responsibility = trim(data, 'responsibility');
     if (!area || !required([title, result, mandate, due]) || !['execution', 'project', 'technical'].includes(responsibility)) return 'Bitte ergänze alle Pflichtangaben.';
-    state.tasks.push({ id: nextId(), project: p.id, title, result, mandate, due, responsibility, department: responsibility === 'project' ? person(p.owner).department : area.name, hours: Number(data.get('hours')), status: 'Offen', owner: '', priority: 'Normal', process: p.workflow, step: p.stage });
+    state.tasks.push({ id: nextId(), project: p.id, title, result, mandate, due, responsibility, department: responsibility === 'project' ? person(p.owner).department : area.name, hours: Number(data.get('hours')), status: 'Offen', owner: '', priority: 'Normal', process: p.workflow, step: currentPhase(state,p) });
     save('Aufgabe ins Whiteboard gestellt.');
   },
   task: (form, data) => {
@@ -698,7 +708,8 @@ document.addEventListener('change', (event) => {
 });
 
 dialog.addEventListener('change', event => {
-  if (event.target.name === 'kind') event.target.form.querySelector('[data-custom-phases]').hidden = event.target.value !== 'custom';
+  const field=event.target.form?.querySelector('[data-custom-phases]');
+  if (event.target.name === 'kind' && field) field.hidden = event.target.value !== 'custom';
 });
 
 dialog.addEventListener('close', () => {
@@ -728,6 +739,8 @@ window.addEventListener('storage', (event) => {
   if (dialog.open) dialog.close();
   render();
 });
+const openIntake=bindIntake(dialog,showDialog,()=>state,save,go);
+bindWork(root,()=>state,save,go);
 const chooseFloorLead=bindFloor(root,dialog,()=>state,render,save,showDialog);
 applyProjectShortcut();
 render();

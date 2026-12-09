@@ -1,5 +1,5 @@
-import { biopackProject } from './biopack-data.js?v=8';
-import { areas, organization, people } from './organization-data.js?v=8';
+import { biopackProject } from './biopack-data.js?v=9';
+import { areas, organization, people } from './organization-data.js?v=9';
 export { areas, people };
 
 export const stages = [

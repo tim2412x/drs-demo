@@ -1,8 +1,8 @@
-import {people,weeks} from './data.js?v=8';
-import {addHistory,areaOf,hasAreaMandate,occupancy,person,project,taskResponsibility} from './model.js?v=8';
-import {categories,defaults,mandates,approvalRoles} from './mandates.js?v=8';
-import {phasePlan} from './phase-plan.js?v=8';
-import {caseData} from './biopack-model.js?v=8';
+import {people,weeks} from './data.js?v=9';
+import {addHistory,areaOf,hasAreaMandate,occupancy,person,project,taskResponsibility} from './model.js?v=9';
+import {categories,defaults,mandates,approvalRoles} from './mandates.js?v=9';
+import {phasePlan} from './phase-plan.js?v=9';
+import {caseData} from './biopack-model.js?v=9';
 
 export const rooms=[
   ['bureau','Büro', ['daniel','jule','pia',''],2],

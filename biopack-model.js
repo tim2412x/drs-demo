@@ -1,6 +1,6 @@
-import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=8';
-import { weeks, weekStart } from './data.js?v=8';
-import { addHistory, areaForPerson, occupancy, person, project, weeklyCapacity, staffedPeople } from './model.js?v=8';
+import { archivedProjects, bioSteps, biopackId, mail, packages } from './biopack-data.js?v=9';
+import { weeks, weekStart } from './data.js?v=9';
+import { addHistory, areaForPerson, occupancy, person, project, weeklyCapacity, staffedPeople } from './model.js?v=9';
 
 const day = 86400000;
 export const shippingLimit = 85000;

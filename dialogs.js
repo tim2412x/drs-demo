@@ -1,10 +1,10 @@
-import { projectTypes } from './project-types.js?v=8';
-import { packagesFor, stepsFor } from './model.js?v=8';
-import { areas, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=8';
-import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, percent, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=8';
-import { areaBadge, light } from './organization-views.js?v=8';
-import { taskStep } from './process-data.js?v=8';
-import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=8';
+import { projectTypes } from './project-types.js?v=9';
+import { packagesFor, stepsFor } from './model.js?v=9';
+import { areas, inquiry, people, roles, stages, statuses, weeks } from './data.js?v=9';
+import { areaOf, bookingOptions, canClaimTask, decisionMandate, inCommittee, isConfirmed, loadSignal, membersOf, occupancy, ownsProject, percent, person, problem, project, responsibilityLabels, taskAuthority, taskCandidates, taskResponsibility, userRoles } from './model.js?v=9';
+import { areaBadge, light } from './organization-views.js?v=9';
+import { taskStep } from './process-data.js?v=9';
+import { actionAttrs, avatar, badge, button, date, details, empty, esc, icon, kw, money, notice, option, options, projectLink, textButton } from './ui.js?v=9';
 
 const submit = (label) => `<button class="btn primary" type="submit">${label}</button>`;
 const form = (action, body, label, attrs = '') => `<form class="form" data-form="${action}" ${attrs}>${body}<p class="form-error" role="alert" hidden></p><div class="actions">${submit(label)}</div></form>`;

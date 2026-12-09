@@ -1,8 +1,8 @@
-import { biopackId, mail } from './biopack-data.js?v=8';
-import { person } from './model.js?v=8';
-import { projectTypes, kindOf } from './project-types.js?v=8';
-import { phasePlan } from './phase-plan.js?v=8';
-import { esc, details, button, badge, date } from './ui.js?v=8';
+import { biopackId, mail } from './biopack-data.js?v=9';
+import { person } from './model.js?v=9';
+import { projectTypes, kindOf } from './project-types.js?v=9';
+import { phasePlan } from './phase-plan.js?v=9';
+import { esc, details, button, badge, date } from './ui.js?v=9';
 
 const channels = { mail: 'E-Mail-Plugin', requirements: 'Anforderungen', files: 'Projektdateien', crm: 'CRM-Vorgang' };
 
@@ -11,7 +11,7 @@ export function sources(p, row) {
     button(label, 'project-source', `data-id="${esc(p.id)}" data-index="${row.index}" data-source="${id}"`)).join('')}</div></section>`;
 }
 
-function documents(p, row) {
+export function documents(p, row) {
   const hardware = !['code','internal','service'].includes(kindOf(p));
   const bio = p.id === biopackId;
   const file = (name, content) => `<details class="source-file"><summary>${esc(name)}</summary>${content}</details>`;

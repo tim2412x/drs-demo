@@ -1,12 +1,12 @@
-import { projectTypes } from './project-types.js?v=8';
-import { bioSteps } from './biopack-data.js?v=8';
-import { caseData } from './biopack-model.js?v=8';
-import { phaseNotice } from './phase-view.js?v=8';
-import { biopackId } from './biopack-data.js?v=8';
-import { areas, statuses, weeks } from './data.js?v=8';
-import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=8';
-import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=8';
-import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=8';
+import { projectTypes } from './project-types.js?v=9';
+import { bioSteps } from './biopack-data.js?v=9';
+import { caseData } from './biopack-model.js?v=9';
+import { phaseNotice } from './phase-view.js?v=9';
+import { biopackId } from './biopack-data.js?v=9';
+import { areas, statuses, weeks } from './data.js?v=9';
+import { areaOf, canClaimTask, confirmedIssues, decisionMandate, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, person, problem, project, projectTeam, responsibilityLabels, stepsFor, taskResponsibility } from './model.js?v=9';
+import { aiPanel, areaBadge, businessLegend, capacityDashboard, guidePanel, light, projectAccent, projectBadge } from './organization-views.js?v=9';
+import { actionAttrs, avatar, badge, badgeContract, button, date, details, empty, esc, hero, icon, kw, money, newRequest, option, panel, projectLink, roleLabel, taskStatus, textButton } from './ui.js?v=9';
 
 const navGroups = [
   ['Planung', [['dashboard', 'Dashboard', 'dashboard'], ['kalender', 'Projektkalender', 'calendar'], ['projekte', 'Projekte', 'folder'], ['whiteboard', 'Whiteboard', 'board']]],
@@ -150,9 +150,7 @@ export function dashboard(state, prefs) {
 export function projectsView(state) {
   const groups = [['external', 'Externe Kundenprojekte'], ['internal', 'Interne Projekte']];
   return hero('Projekte', 'Kundenaufträge und interne Vorhaben haben jeweils eine benannte Projektverantwortung.',
-    state.role === 'project' ? newRequest() + button('Internes Projekt anlegen', 'new-internal') : '') + businessLegend() +
-    `<details class="panel type-catalog"><summary>Projektarten und Phasenpläne (${Object.keys(projectTypes).length})</summary><div>${Object.entries(projectTypes).map(([kind,t]) =>
-      `<article><h3>${t.name}</h3><p>${kind==='custom'?'Phasen nach Auftragseingang frei zusammenstellen.': stepsFor({kind,workflow:t.workflow}).map(step=>esc(step.title)).join(' → ')}</p></article>`).join('')}</div></details>` +
+    newRequest()) + businessLegend() +
     groups.map(([type, heading]) => `<section class="project-group"><h2>${heading}</h2><div class="cards">${state.projects.filter((p) => p.type === type).sort((a, b) => Number(b.id === biopackId) - Number(a.id === biopackId)).map((p) => `<a class="project-card ${projectAccent(p)}" href="#projekt/${p.id}">
     <div class="tags">${projectBadge(p)}${p.completed ? badge('Abgeschlossen', 'green') : p.type === 'internal' ? badge('Interner Auftrag', 'green') : badgeContract(p)}</div><h3>${esc(p.name)}</h3><small>${esc(p.client)}</small><p class="muted">${esc(p.goal)}</p>
     <div class="meta"><span class="meta">${avatar(p.owner)}<small>${p.id === biopackId && p.contract !== 'confirmed' ? 'Vertrieb' : 'Projektverantwortung'} · ${person(p.owner).name}</small></span><small>${p.completed ? 'Abgeschlossen' : p.id===biopackId ? bioSteps[caseData(state).cursor]?.short || 'Abgeschlossen' : esc(stepsFor(p)[p.stage].title)} · ${date(p.due)}</small></div></a>`).join('')}</div></section>`).join('');

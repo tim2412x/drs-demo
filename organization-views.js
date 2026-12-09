@@ -1,10 +1,10 @@
-import { floorView } from './floor-view.js?v=8';
-import { projectTypes, kindOf } from './project-types.js?v=8';
-import { stepsFor } from './model.js?v=8';
-import { areas, people, roles, weeks } from './data.js?v=8';
-import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=8';
-import { workflows } from './process-data.js?v=8';
-import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=8';
+import { floorView } from './floor-view.js?v=9';
+import { projectTypes, kindOf } from './project-types.js?v=9';
+import { stepsFor } from './model.js?v=9';
+import { areas, people, roles, weeks } from './data.js?v=9';
+import { areaOf, areaForPerson, hasAreaMandate, loadSignal, membersOf, occupancy, operations, ownsProject, partnerCandidate, percent, person, project, userRoles } from './model.js?v=9';
+import { workflows } from './process-data.js?v=9';
+import { actionAttrs, avatar, badge, button, details, esc, hero, icon, kw, notice, option, panel, projectLink, roleLabel, textButton } from './ui.js?v=9';
 
 const startWeek = 5;
 const colors = { mechanical: 'Maschinenbau', cabinet: 'Schaltschrankbau', software: 'Software' };

@@ -1,7 +1,7 @@
-import { seed } from './data.js?v=8';
-import { bookingOptions, moveBooking, occupancy, person } from './model.js?v=8';
-import { defaultPrice, shippingLimit, workingEstimate } from './biopack-model.js?v=8';
-import { date, icon, money } from './ui.js?v=8';
+import { seed } from './data.js?v=9';
+import { bookingOptions, moveBooking, occupancy, person } from './model.js?v=9';
+import { defaultPrice, shippingLimit, workingEstimate } from './biopack-model.js?v=9';
+import { date, icon, money } from './ui.js?v=9';
 
 const chapters = [
   { id: 'anfrage', label: 'Anfrage', question: 'Wer antwortet dem Kunden?', scope: 'BioPack · Kundenanfrage', color: 'green',
